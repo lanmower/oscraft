@@ -3634,6 +3634,8 @@ async function main() {
       live: gate.live,
       simUnits: simUnits().length,
       shownUnits: currentUnits().length,
+      shownUnitsNote: "capture draws every sim unit (fog bypassed); shownToPlayer is the fog-filtered count",
+      shownToPlayer: fogview ? fogview.filter(simUnits()).length : null,
       fogFilter: !!fogview,
       unitDraws: typeof drawCounts === "object" ? drawCounts.unit : null,
       terrainDraws: typeof drawCounts === "object" ? drawCounts.terrain : null,

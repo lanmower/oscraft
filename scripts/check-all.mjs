@@ -73,6 +73,7 @@ const GATE_CHECKS = [
   "scenarios/bota/tools/check-bota-pack.mjs",
   "scripts/check-modulepreload.mjs",
   "scripts/check-pack-allow-list.mjs",
+  "scripts/reference/check-frame-witness.mjs",
   "scripts/check-staged-secrets.mjs",
   "scripts/check-hero-models.mjs",
   "scripts/check-moba-image.mjs",

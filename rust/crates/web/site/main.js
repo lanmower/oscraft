@@ -360,7 +360,7 @@ async function watchPage() {
       } else if (page !== pageVersion) {
         const rejection = await editRejection();
         if (rejection === null) {
-          location.reload();
+          reloadPage();
           return;
         }
         if (page !== rejectedPageVersion) {
@@ -374,3 +374,11 @@ async function watchPage() {
 }
 watchPage();
 main().catch((e) => failPage("main", e));
+
+function reloadPage() {
+  if (new URLSearchParams(location.search).get("capture") === "1") {
+    console.warn("[nav] reload suppressed in capture mode");
+    return;
+  }
+  location.reload();
+}

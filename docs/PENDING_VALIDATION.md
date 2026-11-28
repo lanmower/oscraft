@@ -2514,3 +2514,11 @@ Open, found in this pass, not fixed:
 - Window oscraft-final-12 (/workspace/tmp/oscraft/reference/run23-result.txt): both captures pass and match, DISTINCT 3, 21 frames with no reload, per-frame fit at or above 24 px, check-all 101 of 101.
 - Fixes in this commit: capture mode refuses every page navigation through js/client/page_nav.js (the win-event reload and the later reload paths), and in capture mode renderer3d.setCamera accepts only the capture aim (captureAim), so the live camera cannot reassert itself.
 - Known, not a blocker: frames 2 to 21 show the whole map, because the units spread across three lanes. A per-lane crop would read better.
+
+## 2026-11-28 Frame witness gate, state note, main.js guard, design counts (lanmower)
+
+- Window oscraft-witness (/workspace/tmp/oscraft/reference/run24-result.txt): both captures pass and match, DISTINCT 3, frame witness recorded and verified (21 frames, every unit in frame and at least 24 px), design record ok, check-all 102 of 102.
+- scripts/reference/check-frame-witness.mjs is in check-all: it checks the committed witness in scenarios/duel-routes/replays/frame-witness (replay and hash table sha256, checkpoint ticks, one frame per tick, distinct frames, per-tick state with units drawn and the frame fit).
+- state.jsonl: shownUnits counts every sim unit in capture mode (fog bypassed); shownUnitsNote says so and shownToPlayer is the fog-filtered count.
+- rust/crates/web/site/main.js: its version-change reload goes through reloadPage, which is off in capture mode.
+- DESIGN.md: gates=102, gate path refs=88.
