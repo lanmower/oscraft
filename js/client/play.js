@@ -1,3 +1,4 @@
+import { assignPage, reloadPage, replacePage } from "./page_nav.js";
 import { createDataSession } from "wireweave/data.js";
 import { createFSM } from "wireweave/fsm.js";
 import { NostrAuth } from "wireweave/auth.js";
@@ -444,6 +445,7 @@ function routeUi(ev, relayed = false) {
     return;
   }
   if (ev.kind === "win") {
+    if (captureMode) return;
     if (data.player !== undefined && data.player !== uiPlayerId()) return;
     winAction(data);
     return;
@@ -463,7 +465,7 @@ function winAction(data) {
   if (data.action === "win_new_game" && restartInPage()) return;
   if (data.action === "win_play_again") writeRematch(data.modes);
   else removeItem(snapshotKey());
-  location.reload();
+  reloadPage();
 }
 
 function restartInPage() {
@@ -626,7 +628,7 @@ function recoverGame(err, where) {
     if (!noMods) {
       const next = new URL(location.href);
       next.searchParams.set("nomods", "1");
-      location.replace(next.href);
+      replacePage(next.href);
       return;
     }
     setStatus(`game stopped: the restart failed (${message})`);
@@ -971,7 +973,7 @@ function anchored(u) {
 function currentUnits() {
   if (netState) return netState.units.map(anchored);
   const out = simUnits();
-  return fogview && localGame ? fogview.filter(out) : out;
+  return fogview && localGame && !captureMode ? fogview.filter(out) : out;
 }
 
 function simUnits() {
@@ -1906,7 +1908,7 @@ function startFromLoadedPack(hostRoom) {
       if (hostRoom) next.searchParams.set("host", "1");
       else next.searchParams.delete("host");
       console.log(`[pack] ${loaded.name} ${loaded.version ?? ""}: ${files.size} files${skipped.length ? `, skipped ${skipped.join(", ")}` : ""}`);
-      location.href = next.href;
+      assignPage(next.href);
     } catch (err) {
       telemetry(`pack not started: ${err.message}`);
     }
@@ -2568,7 +2570,7 @@ setTimeout(() => {
   const rooms = [...announcedRooms].map(([name, a]) => ({ name, players: a.players }));
   settleMatch(location.hash.slice(1), rooms, MAX_PLAYERS, Math.random().toString(36).slice(2, 10), publishRoom, (target) => {
     location.hash = target;
-    location.reload();
+    reloadPage();
   });
 }, ROOM_ANNOUNCE_S * 1000);
 const iceConfig = (() => {
@@ -3149,7 +3151,7 @@ let wasmReloadTimer = null;
 function scheduleWasmReload(url) {
   console.log(`[hmr] ${url}: wasm build changed; reloading the page to load it`);
   clearTimeout(wasmReloadTimer);
-  wasmReloadTimer = setTimeout(() => location.reload(), 300);
+  wasmReloadTimer = setTimeout(() => reloadPage(), 300);
 }
 let swapFetching = false;
 let lastSwapResult = null;
@@ -3622,7 +3624,7 @@ async function main() {
 
   let worldBuilt = false;
   function installCapture() {
-    const captureCamera = { distance: 10, pitch: 0.7 };
+    const captureFit = { pitch: 0.7, minHeightPx: 24, unitHeight: 1, maxDistance: 200 };
     window.__fxOff = true;
     window.__ciWorldReady = () => worldBuilt;
     window.__ciCaptureState = () => ({
@@ -3636,6 +3638,7 @@ async function main() {
       unitDraws: typeof drawCounts === "object" ? drawCounts.unit : null,
       terrainDraws: typeof drawCounts === "object" ? drawCounts.terrain : null,
       orbitOrigin,
+      fit: window.__ciLastFit ?? null,
       modelStatus: [...new Set(simUnits().map((u) => u.type))].map((t) => [t, unitMeshes[t] === undefined ? "pending" : unitMeshes[t] === null ? "failed" : "loaded"]),
       modelQueue: unitModelQueue.length,
       modelRunning: unitModelRunning,
@@ -3645,6 +3648,8 @@ async function main() {
       localGame.replay_load(text);
       return localGame.ticks();
     };
+    const liveSetCamera = renderer3d.setCamera;
+    renderer3d.setCamera = (opts) => (opts && opts.captureAim === true ? liveSetCamera.call(renderer3d, opts) : undefined);
     window.__ciCaptureReady = async () => {
       for (const u of currentUnits()) if (unitMeshes[u.type] === undefined) queueUnitModel(u.type, true);
       const until = performance.now() + 120000;
@@ -3654,6 +3659,42 @@ async function main() {
       }
       return true;
     };
+    const projectCapture = (x, y, z) => {
+      const m = viewProjection(renderer3d.camera, canvas.width / canvas.height);
+      const cw = m[3] * x + m[7] * y + m[11] * z + m[15];
+      const cx = (m[0] * x + m[4] * y + m[8] * z + m[12]) / cw;
+      const cy = (m[1] * x + m[5] * y + m[9] * z + m[13]) / cw;
+      return { px: (cx * 0.5 + 0.5) * canvas.width, py: (0.5 - cy * 0.5) * canvas.height, inFront: cw > 0 };
+    };
+    const insideFrame = (p) => p.inFront && p.px >= 0 && p.px <= canvas.width && p.py >= 0 && p.py <= canvas.height;
+    const aimCapture = (target, distance) => renderer3d.setCamera({ target, distance, pitch: captureFit.pitch, maxDistance: captureFit.maxDistance, minDistance: 1, captureAim: true });
+    const fitCapture = (tick) => {
+      const units = currentUnits();
+      if (!units.length) throw new Error("capture: no units at tick " + tick);
+      const target = [units.reduce((s, u) => s + u.x, 0) / units.length, 0, units.reduce((s, u) => s + u.z, 0) / units.length];
+      const framed = (d) => {
+        aimCapture(target, d);
+        return units.every((u) => insideFrame(projectCapture(u.x, 0, u.z)) && insideFrame(projectCapture(u.x, captureFit.unitHeight, u.z)));
+      };
+      if (!framed(captureFit.maxDistance)) throw new Error("capture check failed at tick " + tick + ": units not all in frame even at distance " + captureFit.maxDistance);
+      let lo = 1;
+      let hi = captureFit.maxDistance;
+      for (let i = 0; i < 40; i++) {
+        const mid = (lo + hi) / 2;
+        if (framed(mid)) hi = mid;
+        else lo = mid;
+      }
+      aimCapture(target, hi);
+      const rows = units.map((u) => {
+        const base = projectCapture(u.x, 0, u.z);
+        const top = projectCapture(u.x, captureFit.unitHeight, u.z);
+        return { id: u.id, type: u.type, inside: insideFrame(base) && insideFrame(top), heightPx: Math.round(Math.abs(base.py - top.py)) };
+      });
+      const fit = { tick, distance: hi, units: rows.length, minHeightPx: Math.min(...rows.map((r) => r.heightPx)), rows };
+      const bad = rows.filter((r) => !r.inside || r.heightPx < captureFit.minHeightPx);
+      if (bad.length) throw new Error("capture check failed at tick " + tick + ": " + JSON.stringify({ distance: hi, minHeightPx: fit.minHeightPx, bad }));
+      return fit;
+    };
     window.__ciCaptureFrame = (tick) => {
       if (!worldBuilt || !renderer3d) throw new Error("capture before the world is built");
       localGame.replay_seek(tick);
@@ -3661,9 +3702,7 @@ async function main() {
       tickStampMs = null;
       lastDrawMs = null;
       globalThis.__ciClockMs = 0;
-      const fight = simUnits();
-      const focus = fight.length ? [fight.reduce((s, u) => s + u.x, 0) / fight.length, 0, fight.reduce((s, u) => s + u.z, 0) / fight.length] : orbitOrigin;
-      renderer3d.setCamera({ target: focus, distance: captureCamera.distance, pitch: captureCamera.pitch });
+      window.__ciLastFit = fitCapture(tick);
       if (fogview) fogview.draw();
       drawWorld3d();
       return canvas.toDataURL("image/png");

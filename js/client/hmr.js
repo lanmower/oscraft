@@ -1,3 +1,4 @@
+import { reloadPage } from "./page_nav.js";
 import { liveRenderers } from "./render3d.js";
 
 const SOURCE = "/__hmr";
@@ -38,7 +39,7 @@ async function reloadModule(url) {
 
 function scheduleReload() {
   clearTimeout(reloadTimer);
-  reloadTimer = setTimeout(() => location.reload(), 300);
+  reloadTimer = setTimeout(() => reloadPage(), 300);
 }
 
 function announce(url, kind) {

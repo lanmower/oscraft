@@ -2508,3 +2508,9 @@ Open, found in this pass, not fixed:
 - Window oscraft-final-6 (/workspace/tmp/oscraft/reference/run17-result.txt): both captures exit 0 and match, DISTINCT 3, check-all 101 of 101.
 - Files: DESIGN.md, js/client/play.js (capture camera), js/client/camera-target-audit-check.mjs (classifies the capture write), js/client/movement-lock-release-check.mjs (exempts the capture write), scenarios/bota/tools/check-bota-pack.mjs (exempts the pinned snapshot copy), scripts/reference/capture-duel-frames.mjs (shared sleep, page-reload detection), scripts/reference/contact-sheet.mjs.
 - Open: the contact sheet shows units only in frame 1 (the camera aims at the centroid of the units shown, but later frames lose them). Fix in progress: a per-frame fit and a screen-space check.
+
+## 2026-11-28 Duel frames: final-12 green (lanmower)
+
+- Window oscraft-final-12 (/workspace/tmp/oscraft/reference/run23-result.txt): both captures pass and match, DISTINCT 3, 21 frames with no reload, per-frame fit at or above 24 px, check-all 101 of 101.
+- Fixes in this commit: capture mode refuses every page navigation through js/client/page_nav.js (the win-event reload and the later reload paths), and in capture mode renderer3d.setCamera accepts only the capture aim (captureAim), so the live camera cannot reassert itself.
+- Known, not a blocker: frames 2 to 21 show the whole map, because the units spread across three lanes. A per-lane crop would read better.

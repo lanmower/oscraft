@@ -1,3 +1,4 @@
+import { reloadPage } from "./page_nav.js";
 const ROOM_NAME = /^[A-Za-z0-9_-]{1,64}$/;
 const panel = document.getElementById("rooms");
 const roomNames = new Map();
@@ -7,7 +8,7 @@ document.getElementById("room-current").textContent = location.hash.slice(1) || 
 function joinNamedRoom(name) {
   if (!ROOM_NAME.test(name)) return;
   location.hash = name;
-  location.reload();
+  reloadPage();
 }
 
 function renderRoomList() {
