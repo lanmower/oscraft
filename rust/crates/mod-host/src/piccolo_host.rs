@@ -16,6 +16,7 @@ use sim::{
     MOD_ALLIANCES, MOD_CONTROLLERS, NO_COMPONENT, NO_TAKE, ORDER_HOLD, TICKS_PER_SECOND, VERDICT_TAKES,
 };
 
+use crate::record;
 use crate::shared::{self, amount_arg, fixed, player_arg, PRELUDE_SRC};
 use crate::{EVENTS, MAX_UNITS};
 
@@ -73,7 +74,7 @@ const ITEM_FLAG_NO_BUY: u16 = 4;
 const ITEM_FLAG_NO_SELL: u16 = 8;
 const ITEM_FLAG_NO_DROP: u16 = 32;
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub enum Cmd {
     Fx(FxEvent),
     Spawn { index: usize, x: i32, y: i32, owner: u8, route: i32 },
@@ -189,6 +190,8 @@ struct Shared {
     ui: Vec<String>,
     generation: i64,
     seats: SeatState,
+    recorder: Option<replay::Recording>,
+    unmapped: Vec<String>,
 }
 
 type Sh = Rc<RefCell<Shared>>;
@@ -3791,6 +3794,8 @@ impl ModHost {
                 ui: Vec::new(),
                 generation: 0,
                 seats: SeatState::default(),
+                recorder: None,
+                unmapped: Vec::new(),
             })),
             state,
             modules: Vec::new(),
@@ -4396,11 +4401,47 @@ impl ModHost {
         living_per_player(&self.sh.borrow().sim)
     }
 
+    pub fn start_recording(&mut self, image: &str, max_units: usize) {
+        let mut guard = self.sh.borrow_mut();
+        let sh = &mut *guard;
+        sh.recorder = Some(replay::Recording::new(image, max_units, &sh.sim));
+    }
+
+    pub fn record_command(&mut self, command: replay::Command) -> bool {
+        let mut guard = self.sh.borrow_mut();
+        let sh = &mut *guard;
+        match sh.recorder.as_mut() {
+            Some(recorder) => recorder.apply(&mut sh.sim, command),
+            None => false,
+        }
+    }
+
+    pub fn unmapped_commands(&self) -> Vec<String> {
+        self.sh.borrow().unmapped.clone()
+    }
+
+    pub fn finish_recording(&mut self) -> Result<String, String> {
+        let mut guard = self.sh.borrow_mut();
+        let sh = &mut *guard;
+        if !sh.unmapped.is_empty() {
+            return Err(format!("commands with no replay form: {}", sh.unmapped.join(", ")));
+        }
+        let recorder = sh.recorder.as_mut().ok_or("no recording started")?;
+        if let Some(tick) = recorder.incomplete() {
+            return Err(format!("the recording is incomplete from tick {tick}"));
+        }
+        Ok(recorder.render(&sh.sim))
+    }
+
     pub fn advance(&mut self) -> Result<(), String> {
         {
-            let mut sh = self.sh.borrow_mut();
+            let mut guard = self.sh.borrow_mut();
+            let sh = &mut *guard;
             sh.clock += 1;
-            sh.sim.tick();
+            match sh.recorder.as_mut() {
+                Some(recorder) => recorder.tick(&mut sh.sim, true, true),
+                None => sh.sim.tick(),
+            }
         }
         let tick = self.sh.borrow().sim.ticks();
         self.lua.borrow_mut().enter(|ctx| {
@@ -4713,11 +4754,17 @@ impl ModHost {
             Cmd::UseItem { unit, slot, target, x, y } => self.cast_allowed(unit, slot, target, x, y, true),
             _ => true,
         };
+        let mapped = self.sh.borrow().recorder.is_some().then(|| record::map(&cmd));
         let requests = {
             let mut guard = self.sh.borrow_mut();
             let sh = &mut *guard;
-            if allowed && Self::apply_cmd(&mut sh.sim, &mut sh.ui, cmd) {
-                sh.applied += 1;
+            if allowed {
+                if Self::apply_cmd(&mut sh.sim, &mut sh.ui, cmd) {
+                    sh.applied += 1;
+                }
+                if let Some(mapped) = mapped {
+                    record::apply(&mut sh.recorder, &sh.sim, &mut sh.unmapped, mapped);
+                }
             }
             sh.sim.drain_requests()
         };

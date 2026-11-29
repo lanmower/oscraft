@@ -22,6 +22,7 @@ required-features = ["build", "piccolo"]
 
 [dependencies]
 piccolo = { version = "0.3.3", optional = true }
+replay = { path = "../replay" }
 serde_json = { version = "1", optional = true }
 sim = { path = "../sim" }
 osdt-data = { path = "../data", optional = true }
