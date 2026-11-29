@@ -320,6 +320,19 @@ pub enum Command {
     Defeat { player: u8 },
     Ui { body: String },
     Respawn { unit: usize, kind: u32, player: u8, x: i32, y: i32 },
+    AddResources { player: u8, gold: i32, gas: i32 },
+    SetClock { night: bool, cycle: [u32; 3] },
+    SetResearchBit { player: u8, name: String, on: bool },
+    ApplyResearch { name: String, unit: usize },
+    SetSpeedBounds { unit: usize, floor: i32, cap: i32 },
+    SetMissChance { unit: usize, chance: i32 },
+    SetArmourScale { unit: usize, scale: i32 },
+    SetDamageKeep { unit: usize, pct: i32 },
+    SetMagicKeep { unit: usize, pct: i32 },
+    SetResponseKeep { unit: usize, pct: i32 },
+    Revive { unit: usize, x: i32, y: i32 },
+    SpawnFor { player: u8, kind: u32, x: i32, y: i32 },
+    SetHeading { unit: usize, heading: i32 },
 }
 
 fn num<T: FromStr>(it: &mut SplitWhitespace) -> Option<T> {
@@ -630,6 +643,52 @@ impl Command {
             }
             Command::Ui { .. } => true,
             Command::Respawn { unit, kind, player, x, y } => sim.spawn_at(*unit, *kind, *player, *x, *y),
+            Command::AddResources { player, gold, gas } => {
+                sim.add_resources(*player, *gold, *gas);
+                true
+            }
+            Command::SetClock { night, cycle } => {
+                sim.set_clock(*night, *cycle);
+                true
+            }
+            Command::SetResearchBit { player, name, on } => match sim.research_index(name) {
+                Some(r) => sim.set_research_bit(*player, r, *on),
+                None => false,
+            },
+            Command::ApplyResearch { name, unit } => {
+                let found = sim.catalog().research.iter().position(|r| sim.catalog().name(r.name) == name.as_str());
+                match found {
+                    Some(r) => sim.apply_research(r, *unit),
+                    None => false,
+                }
+            }
+            Command::SetSpeedBounds { unit, floor, cap } => {
+                sim.set_speed_bounds(*unit, *floor, *cap);
+                true
+            }
+            Command::SetMissChance { unit, chance } => {
+                sim.set_miss_chance(*unit, *chance);
+                true
+            }
+            Command::SetArmourScale { unit, scale } => {
+                sim.set_armour_scale(*unit, *scale);
+                true
+            }
+            Command::SetDamageKeep { unit, pct } => {
+                sim.set_damage_keep(*unit, *pct);
+                true
+            }
+            Command::SetMagicKeep { unit, pct } => {
+                sim.set_magic_keep(*unit, *pct);
+                true
+            }
+            Command::SetResponseKeep { unit, pct } => {
+                sim.set_response_keep(*unit, *pct);
+                true
+            }
+            Command::Revive { unit, x, y } => sim.revive_unit(*unit, *x, *y),
+            Command::SpawnFor { player, kind, x, y } => sim.spawn_for(*player, *kind, *x, *y).is_some(),
+            Command::SetHeading { unit, heading } => sim.set_heading(*unit, *heading),
         }
     }
 
@@ -873,6 +932,79 @@ impl Command {
                 put_text(&mut o, body);
                 "ui"
             }
+            Command::AddResources { player, gold, gas } => {
+                put(&mut o, *player);
+                put(&mut o, *gold);
+                put(&mut o, *gas);
+                "ar"
+            }
+            Command::SetClock { night, cycle } => {
+                put(&mut o, u8::from(*night));
+                for v in cycle {
+                    put(&mut o, *v);
+                }
+                "sc"
+            }
+            Command::SetResearchBit { player, name, on } => {
+                put(&mut o, *player);
+                put_text(&mut o, name);
+                put(&mut o, u8::from(*on));
+                "sr"
+            }
+            Command::ApplyResearch { name, unit } => {
+                put_text(&mut o, name);
+                put(&mut o, *unit);
+                "ai"
+            }
+            Command::SetSpeedBounds { unit, floor, cap } => {
+                put(&mut o, *unit);
+                put(&mut o, *floor);
+                put(&mut o, *cap);
+                "ss"
+            }
+            Command::SetMissChance { unit, chance } => {
+                put(&mut o, *unit);
+                put(&mut o, *chance);
+                "sx"
+            }
+            Command::SetArmourScale { unit, scale } => {
+                put(&mut o, *unit);
+                put(&mut o, *scale);
+                "sq"
+            }
+            Command::SetDamageKeep { unit, pct } => {
+                put(&mut o, *unit);
+                put(&mut o, *pct);
+                "dk"
+            }
+            Command::SetMagicKeep { unit, pct } => {
+                put(&mut o, *unit);
+                put(&mut o, *pct);
+                "mk"
+            }
+            Command::SetResponseKeep { unit, pct } => {
+                put(&mut o, *unit);
+                put(&mut o, *pct);
+                "rk"
+            }
+            Command::Revive { unit, x, y } => {
+                put(&mut o, *unit);
+                put(&mut o, *x);
+                put(&mut o, *y);
+                "rv"
+            }
+            Command::SpawnFor { player, kind, x, y } => {
+                put(&mut o, *player);
+                put(&mut o, *kind);
+                put(&mut o, *x);
+                put(&mut o, *y);
+                "sf"
+            }
+            Command::SetHeading { unit, heading } => {
+                put(&mut o, *unit);
+                put(&mut o, *heading);
+                "sh"
+            }
             Command::Respawn { unit, kind, player, x, y } => {
                 put(&mut o, unit);
                 put(&mut o, kind);
@@ -941,6 +1073,19 @@ impl Command {
             "vw" => Command::Victory { player: num(it)? },
             "df" => Command::Defeat { player: num(it)? },
             "ui" => Command::Ui { body: text(it)? },
+            "ar" => Command::AddResources { player: num(it)?, gold: num(it)?, gas: num(it)? },
+            "sc" => Command::SetClock { night: num::<u8>(it)? != 0, cycle: [num(it)?, num(it)?, num(it)?] },
+            "sr" => Command::SetResearchBit { player: num(it)?, name: text(it)?, on: num::<u8>(it)? != 0 },
+            "ai" => Command::ApplyResearch { name: text(it)?, unit: num(it)? },
+            "ss" => Command::SetSpeedBounds { unit: num(it)?, floor: num(it)?, cap: num(it)? },
+            "sx" => Command::SetMissChance { unit: num(it)?, chance: num(it)? },
+            "sq" => Command::SetArmourScale { unit: num(it)?, scale: num(it)? },
+            "dk" => Command::SetDamageKeep { unit: num(it)?, pct: num(it)? },
+            "mk" => Command::SetMagicKeep { unit: num(it)?, pct: num(it)? },
+            "rk" => Command::SetResponseKeep { unit: num(it)?, pct: num(it)? },
+            "rv" => Command::Revive { unit: num(it)?, x: num(it)?, y: num(it)? },
+            "sf" => Command::SpawnFor { player: num(it)?, kind: num(it)?, x: num(it)?, y: num(it)? },
+            "sh" => Command::SetHeading { unit: num(it)?, heading: num(it)? },
             "rn" => Command::Respawn { unit: num(it)?, kind: num(it)?, player: num(it)?, x: num(it)?, y: num(it)? },
             _ => return None,
         })
@@ -1529,6 +1674,19 @@ mod format_three_tests {
             Command::Defeat { player: 1 },
             Command::Ui { body: "{\"call\":\"probe\"}".to_string() },
             Command::Respawn { unit: 1, kind: 2, player: 3, x: 4, y: 5 },
+            Command::AddResources { player: 1, gold: -2, gas: 3 },
+            Command::SetClock { night: true, cycle: [1, 2, 3] },
+            Command::SetResearchBit { player: 1, name: "probe".to_string(), on: true },
+            Command::ApplyResearch { name: "probe".to_string(), unit: 4 },
+            Command::SetSpeedBounds { unit: 1, floor: 2, cap: 3 },
+            Command::SetMissChance { unit: 1, chance: 2 },
+            Command::SetArmourScale { unit: 1, scale: 2 },
+            Command::SetDamageKeep { unit: 1, pct: 2 },
+            Command::SetMagicKeep { unit: 1, pct: 2 },
+            Command::SetResponseKeep { unit: 1, pct: 2 },
+            Command::Revive { unit: 1, x: 2, y: 3 },
+            Command::SpawnFor { player: 255, kind: 2, x: 3, y: 4 },
+            Command::SetHeading { unit: 1, heading: 2 },
         ];
         for verdict in verdicts { out.push(Command::Trade { verdict }); }
         out

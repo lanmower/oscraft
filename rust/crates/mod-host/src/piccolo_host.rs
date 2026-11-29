@@ -74,6 +74,12 @@ const ITEM_FLAG_NO_BUY: u16 = 4;
 const ITEM_FLAG_NO_SELL: u16 = 8;
 const ITEM_FLAG_NO_DROP: u16 = 32;
 
+fn record_sim(sh: &mut Shared, command: impl FnOnce() -> replay::Command) {
+    if let Some(recorder) = sh.recorder.as_mut() {
+        recorder.record_applied(&sh.sim, command());
+    }
+}
+
 #[derive(Clone, Debug)]
 pub enum Cmd {
     Fx(FxEvent),
@@ -1372,7 +1378,12 @@ fn bind_unit_primitives<'gc>(ctx: Context<'gc>, game: Table<'gc>, sh: &Sh) {
             }
         };
         let (x, y) = (fixed(a(c, &s, 2)?).map_err(|m| fail(c, m))?, fixed(a(c, &s, 3)?).map_err(|m| fail(c, m))?);
-        let spawned = kind.and_then(|k| sh.borrow_mut().sim.spawn_for(player, k, x, y));
+        let spawned = kind.and_then(|k| {
+            let mut sh = sh.borrow_mut();
+            let spawned = sh.sim.spawn_for(player, k, x, y);
+            record_sim(&mut sh, || replay::Command::SpawnFor { player, kind: k, x, y });
+            spawned
+        });
         match spawned {
             Some(u) => s.replace(c, u as i64),
             None => s.replace(c, ()),
@@ -1497,9 +1508,16 @@ fn bind_unit_primitives<'gc>(ctx: Context<'gc>, game: Table<'gc>, sh: &Sh) {
             Value::Nil => None,
             _ => Some(facing_heading(a(c, &s, 3)?).map_err(|m| fail(c, m))?),
         };
-        let placed = kind.and_then(|k| sh.borrow_mut().sim.spawn_for(NEUTRAL_OWNER, k, x, y));
+        let placed = kind.and_then(|k| {
+            let mut sh = sh.borrow_mut();
+            let placed = sh.sim.spawn_for(NEUTRAL_OWNER, k, x, y);
+            record_sim(&mut sh, || replay::Command::SpawnFor { player: NEUTRAL_OWNER, kind: k, x, y });
+            placed
+        });
         if let (Some(u), Some(h)) = (placed, heading) {
-            sh.borrow_mut().sim.set_heading(u, h);
+            let mut sh = sh.borrow_mut();
+            sh.sim.set_heading(u, h);
+            record_sim(&mut sh, || replay::Command::SetHeading { unit: u, heading: h });
         }
         match placed {
             Some(u) => s.replace(c, u as i64),
@@ -1548,7 +1566,9 @@ fn bind_unit_primitives<'gc>(ctx: Context<'gc>, game: Table<'gc>, sh: &Sh) {
         let heading = i32::try_from(heading).map_err(|_| fail(c, format!("invalid_heading: {heading}")))?;
         let mut sh = sh.borrow_mut();
         let unit = known_unit(&sh.sim, unit).map_err(|m| fail(c, m))?;
-        s.replace(c, sh.sim.set_heading(unit, heading));
+        let took = sh.sim.set_heading(unit, heading);
+        record_sim(&mut sh, || replay::Command::SetHeading { unit, heading });
+        s.replace(c, took);
         Ok(CallbackReturn::Return)
     });
     native!(ctx, game, "turn_step", [sh], |c, s| {
@@ -1664,6 +1684,7 @@ fn bind_unit_primitives<'gc>(ctx: Context<'gc>, game: Table<'gc>, sh: &Sh) {
         let mut sh = sh.borrow_mut();
         let (have_gold, have_gas) = (sh.sim.resource_a(player), sh.sim.resource_b(player));
         sh.sim.add_resources(player, gold.wrapping_sub(have_gold), gas.wrapping_sub(have_gas));
+        record_sim(&mut sh, || replay::Command::AddResources { player, gold: gold.wrapping_sub(have_gold), gas: gas.wrapping_sub(have_gas) });
         Ok(CallbackReturn::Return)
     });
 }
@@ -2411,6 +2432,7 @@ fn bind<'gc>(ctx: Context<'gc>, env: Table<'gc>, sh: &Sh) {
         let u = known_unit(&sh.sim, a(c, &s, 0)?).map_err(|m| fail(c, m))?;
         let scale = raw_q16(a(c, &s, 1)?).map_err(|m| fail(c, m))?;
         sh.sim.set_armour_scale(u, scale);
+        record_sim(&mut sh, || replay::Command::SetArmourScale { unit: u, scale });
         Ok(CallbackReturn::Return)
     });
     native!(ctx, game, "armour_of", [sh], |c, s| {
@@ -2424,6 +2446,7 @@ fn bind<'gc>(ctx: Context<'gc>, env: Table<'gc>, sh: &Sh) {
         let u = known_unit(&sh.sim, a(c, &s, 0)?).map_err(|m| fail(c, m))?;
         let (floor, cap) = (raw_q16(a(c, &s, 1)?).map_err(|m| fail(c, m))?, raw_q16(a(c, &s, 2)?).map_err(|m| fail(c, m))?);
         sh.sim.set_speed_bounds(u, floor, cap);
+        record_sim(&mut sh, || replay::Command::SetSpeedBounds { unit: u, floor, cap });
         Ok(CallbackReturn::Return)
     });
     native!(ctx, game, "unit_speed", [sh], |c, s| {
@@ -2443,6 +2466,7 @@ fn bind<'gc>(ctx: Context<'gc>, env: Table<'gc>, sh: &Sh) {
         let u = known_unit(&sh.sim, a(c, &s, 0)?).map_err(|m| fail(c, m))?;
         let chance = raw_q16(a(c, &s, 1)?).map_err(|m| fail(c, m))?;
         sh.sim.set_miss_chance(u, chance);
+        record_sim(&mut sh, || replay::Command::SetMissChance { unit: u, chance });
         Ok(CallbackReturn::Return)
     });
     native!(ctx, game, "unit_miss_chance", [sh], |c, s| {
@@ -2456,6 +2480,7 @@ fn bind<'gc>(ctx: Context<'gc>, env: Table<'gc>, sh: &Sh) {
         let u = known_unit(&sh.sim, a(c, &s, 0)?).map_err(|m| fail(c, m))?;
         let pct = i32::try_from(a(c, &s, 1)?).map_err(|_| fail(c, "magic keep out of range".into()))?;
         sh.sim.set_magic_keep(u, pct);
+        record_sim(&mut sh, || replay::Command::SetMagicKeep { unit: u, pct });
         Ok(CallbackReturn::Return)
     });
     native!(ctx, game, "magic_base", [sh], |c, s| {
@@ -2469,6 +2494,7 @@ fn bind<'gc>(ctx: Context<'gc>, env: Table<'gc>, sh: &Sh) {
         let u = known_unit(&sh.sim, a(c, &s, 0)?).map_err(|m| fail(c, m))?;
         let pct = i32::try_from(a(c, &s, 1)?).map_err(|_| fail(c, "damage keep out of range".into()))?;
         sh.sim.set_damage_keep(u, pct);
+        record_sim(&mut sh, || replay::Command::SetDamageKeep { unit: u, pct });
         Ok(CallbackReturn::Return)
     });
     native!(ctx, game, "set_response_keep", [sh], |c, s| {
@@ -2476,6 +2502,7 @@ fn bind<'gc>(ctx: Context<'gc>, env: Table<'gc>, sh: &Sh) {
         let u = known_unit(&sh.sim, a(c, &s, 0)?).map_err(|m| fail(c, m))?;
         let pct = i32::try_from(a(c, &s, 1)?).map_err(|_| fail(c, "response keep out of range".into()))?;
         sh.sim.set_response_keep(u, pct);
+        record_sim(&mut sh, || replay::Command::SetResponseKeep { unit: u, pct });
         Ok(CallbackReturn::Return)
     });
     native!(ctx, game, "response_of", [sh], |c, s| {
@@ -2656,7 +2683,9 @@ fn bind<'gc>(ctx: Context<'gc>, env: Table<'gc>, sh: &Sh) {
             let v = a(c, &s, k + 1)?;
             *slot = u32::try_from(v).map_err(|_| fail(c, format!("invalid_clock: value {k} is out of range")))?;
         }
-        sh.borrow_mut().sim.set_clock(night, cycle);
+        let mut sh = sh.borrow_mut();
+        sh.sim.set_clock(night, cycle);
+        record_sim(&mut sh, || replay::Command::SetClock { night, cycle });
         Ok(CallbackReturn::Return)
     });
     native!(ctx, game, "consume_item_charge", [sh], |c, s| {
@@ -3188,7 +3217,9 @@ fn bind<'gc>(ctx: Context<'gc>, env: Table<'gc>, sh: &Sh) {
         let player = player_arg(a(c, &s, 0)?).map_err(|m| fail(c, m))?;
         let gold = amount_arg(a(c, &s, 1)?).map_err(|m| fail(c, m))?;
         let gas = amount_arg(a(c, &s, 2)?).map_err(|m| fail(c, m))?;
-        sh.borrow_mut().sim.add_resources(player, gold, gas);
+        let mut sh = sh.borrow_mut();
+        sh.sim.add_resources(player, gold, gas);
+        record_sim(&mut sh, || replay::Command::AddResources { player, gold, gas });
         Ok(CallbackReturn::Return)
     });
     native!(ctx, game, "hide_unit", [sh], |c, s| {
@@ -3196,6 +3227,7 @@ fn bind<'gc>(ctx: Context<'gc>, env: Table<'gc>, sh: &Sh) {
         let mut sh = sh.borrow_mut();
         let u = live_unit(&sh.sim, unit).map_err(|m| fail(c, m))?;
         let took = sh.sim.remove_unit(u);
+        record_sim(&mut sh, || replay::Command::Remove { unit: u });
         s.replace(c, took);
         Ok(CallbackReturn::Return)
     });
@@ -3205,6 +3237,7 @@ fn bind<'gc>(ctx: Context<'gc>, env: Table<'gc>, sh: &Sh) {
         let mut sh = sh.borrow_mut();
         let u = known_unit(&sh.sim, unit).map_err(|m| fail(c, m))?;
         let back = sh.sim.revive_unit(u, x, y);
+        record_sim(&mut sh, || replay::Command::Revive { unit: u, x, y });
         s.replace(c, back);
         Ok(CallbackReturn::Return)
     });
@@ -3253,6 +3286,7 @@ fn bind<'gc>(ctx: Context<'gc>, env: Table<'gc>, sh: &Sh) {
             Some(r) => sh.sim.set_research_bit(p, r, on),
             None => false,
         };
+        record_sim(&mut sh, || replay::Command::SetResearchBit { player: p, name: name.clone(), on });
         s.replace(c, took);
         Ok(CallbackReturn::Return)
     });
@@ -3298,6 +3332,7 @@ fn bind<'gc>(ctx: Context<'gc>, env: Table<'gc>, sh: &Sh) {
             Some(r) => sh.sim.apply_research(r, u),
             None => false,
         };
+        record_sim(&mut sh, || replay::Command::ApplyResearch { name: name.clone(), unit: u });
         s.replace(c, took);
         Ok(CallbackReturn::Return)
     });
