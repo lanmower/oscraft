@@ -2528,3 +2528,8 @@ Open, found in this pass, not fixed:
 - Window oscraft-lanes-2 (/workspace/tmp/oscraft/reference/run26-result.txt): three lane crops (4.5, 12.5, 20.5) with 21 frames each; the lane 4.5 set re-checked for determinism (LANE_DETERMINISTIC); the witness and check-all (102 of 102) pass.
 - Unit size in the lane crops, from state.jsonl: lane 4.5 tallest 73 px, shortest 60 px; lane 12.5 tallest 70 px, shortest 42 px; lane 20.5 tallest 73 px, shortest 60 px. All within the 96 px cap and at or above the 24 px floor.
 - Cause of the first pass's size: the fit took the nearest camera (2.25 cells for lanes 4.5 and 20.5), so units were 489 px. The fit now backs the camera off to the 96 px cap; the full-map frames never reach the cap, so they are unchanged.
+
+## 2026-11-29 Frame comparison tool and the Bevy frame hand-off (lanmower)
+
+- Window oscraft-compare (/workspace/tmp/oscraft/reference/run27-result.txt): the contact sheet still builds on the shared PNG decoder (SHEET_RC 0); the same lane matches 21 of 21 frames within mean absolute error 0.5 (SAME_RC 0); a different lane matches 0 of 21 (DIFF_RC 1).
+- scripts/reference/png.mjs holds the decoder; contact-sheet.mjs and compare-frames.mjs use it. docs/BEVY_FRAME_REFERENCE.md is the hand-off for the bevy peer's S3 frames.
