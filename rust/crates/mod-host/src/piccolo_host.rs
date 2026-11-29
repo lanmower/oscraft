@@ -4779,6 +4779,9 @@ impl ModHost {
     }
 
     fn apply_one(&mut self, cmd: Cmd) {
+        if replay::trace_on() {
+            eprintln!("CMD tick {} {:?}", self.sh.borrow().sim.ticks(), cmd);
+        }
         if let Cmd::UseItemOn { unit, slot, prop, target } = cmd {
             self.item_used_on(unit, slot, prop, target);
             return;
