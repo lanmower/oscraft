@@ -22,5 +22,27 @@
       "stateSha256": "8b67a3e9d3f9e893f96fd53d4d36bc71ab5f18e416ccf2828c9b4ebd6db24cdc",
       "ticksSha256": "bfa94a35e96708013c383339646136d5ab5801df9a217b101c80a6b9ad0af1d3"
     }
+  },
+  "art": {
+    "arc-warden-skinned": {
+      "glb": "1c0c10d3016aea303a2cc87f2533880c9e2af8bda4771d084477975dd8e555de",
+      "images": {}
+    },
+    "character-archer": {
+      "glb": "9cdde3357935bc049040c126d5e90dc2e52f7db0a2dda646092268e5fec998fe",
+      "images": {
+        "Textures/colormap.ktx2": "948a170bb0854c430fd15d79c2ca413e39fa61ca86719e4abaa1d422b9e82dbe"
+      }
+    },
+    "pillar-obelisk": {
+      "glb": "95b0a8136633a04e2c8d6c331fa04a15eb7857171acc07ff367949e9e997b8c7",
+      "images": {
+        "Textures/colormap.ktx2": "948a170bb0854c430fd15d79c2ca413e39fa61ca86719e4abaa1d422b9e82dbe"
+      }
+    },
+    "tender-skinned": {
+      "glb": "0759e7551fd79c844c340dca0bd46f49b3752d906701b1a275cad8c1a1a72972",
+      "images": {}
+    }
   }
 }

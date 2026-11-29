@@ -13,6 +13,29 @@ const fail = (what) => {
   console.error(`check-frame-witness: ${what}`);
   process.exit(1);
 };
+const assetsDir = path.join(root, "scenarios", "duel-routes", "assets", "models");
+function unitModels() {
+  const names = new Set();
+  const dir = path.join(root, "scenarios", "duel-routes");
+  for (const file of fs.readdirSync(dir)) {
+    if (!file.endsWith(".osd")) continue;
+    for (const m of fs.readFileSync(path.join(dir, file), "utf8").matchAll(/model="([^"]+)"/g)) names.add(m[1]);
+  }
+  return [...names].sort();
+}
+
+function artOf() {
+  const art = {};
+  for (const name of unitModels()) {
+    const glb = fs.readFileSync(path.join(assetsDir, name + ".glb"));
+    const jsonLen = glb.readUInt32LE(12);
+    const doc = JSON.parse(glb.subarray(20, 20 + jsonLen).toString("utf8"));
+    const images = {};
+    for (const img of doc.images ?? []) if (img.uri) images[img.uri] = sha256(fs.readFileSync(path.join(assetsDir, decodeURIComponent(img.uri))));
+    art[name] = { glb: sha256(glb), images };
+  }
+  return art;
+}
 const lines = (bytes) => bytes.toString("utf8").split("\n").filter(Boolean);
 
 function checkpointTicks() {
@@ -39,6 +62,7 @@ function record(args) {
     replaySha256: sha256(fs.readFileSync(path.join(replays, "duel-routes.replay"))),
     hashesSha256: sha256(fs.readFileSync(path.join(replays, "duel-routes.hashes"))),
     entries: { ...previous, ...entries },
+    art: artOf(),
   };
   fs.writeFileSync(path.join(witnessDir, "witness.json"), JSON.stringify(witness, null, 2) + "\n");
   console.log(`frame witness recorded: ${Object.keys(entries).join(", ")}`);
@@ -48,6 +72,7 @@ function verify() {
   const witness = JSON.parse(fs.readFileSync(path.join(witnessDir, "witness.json"), "utf8"));
   if (witness.replaySha256 !== sha256(fs.readFileSync(path.join(replays, "duel-routes.replay")))) fail("the committed replay differs from the witness");
   if (witness.hashesSha256 !== sha256(fs.readFileSync(path.join(replays, "duel-routes.hashes")))) fail("the committed hash table differs from the witness");
+  if (JSON.stringify(witness.art) !== JSON.stringify(artOf())) fail("the duel unit art differs from the frame witness: re-capture the frames");
   const expected = checkpointTicks().join(",");
   const names = Object.keys(witness.entries ?? {});
   if (names.length === 0) fail("no frame sets recorded");
