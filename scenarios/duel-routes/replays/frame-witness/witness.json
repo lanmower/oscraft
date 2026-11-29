@@ -1,24 +1,24 @@
 {
-  "replaySha256": "fefeb797a0cc86e661c42dfb2eb5508007cdd006917f5439a530687f655b73e6",
-  "hashesSha256": "3c44869658facdddcc227e9c1188e7534828a9a5d9d0b258e9ba1876373fc799",
+  "replaySha256": "656d47276b6f9da2d80e4c4653bdec8ba5fa0587e37ee49980bfbe1b624bd4a0",
+  "hashesSha256": "416395f34a64f530f409bfde8324629fb3a1731a359af14e3585507a47a85f55",
   "entries": {
     "full": {
-      "sumsSha256": "07c5c7bc44574821b91d62c29b9950ef9aa579957597cd7457c745890f21f133",
+      "sumsSha256": "12eb9098a457553fd203afc8009b58ee4b793f2e866c92f5d39183e4df1a7857",
       "stateSha256": "b86d058c2a3fd186022875bed60d3db45e2c2921d173ed005ea6b3fea4d25e8a",
       "ticksSha256": "bfa94a35e96708013c383339646136d5ab5801df9a217b101c80a6b9ad0af1d3"
     },
     "lane-4.5": {
-      "sumsSha256": "473b9cba6666c46028bc7b2efc230cca1374ab2e1e7fb0953ce5490e573c2f97",
+      "sumsSha256": "844c84d474d7210f6f633d1a8f75be4bd20185b0559a219afafeaad13cbaeac0",
       "stateSha256": "d98e757492deaecb151762a1b6be8c3dee577620d3047ac6f3cc66af557e9bf3",
       "ticksSha256": "bfa94a35e96708013c383339646136d5ab5801df9a217b101c80a6b9ad0af1d3"
     },
     "lane-12.5": {
-      "sumsSha256": "5d40f8dbd7cf246f85000926b5d2d7541a759f8d17561e6d280cfa043bb8c93e",
+      "sumsSha256": "4207b3374b1174c4769701795b3e7ed1fbfa65e0b70cd7012041b455246a614b",
       "stateSha256": "8048f8fa39c9cb4b2af517a7b84f75a404ad0fb98cf9c76a9793c42c500488c6",
       "ticksSha256": "bfa94a35e96708013c383339646136d5ab5801df9a217b101c80a6b9ad0af1d3"
     },
     "lane-20.5": {
-      "sumsSha256": "2390eeb90f1d38816d87ebd58bac86a1a13b018c00a09a09f6a6f20454e86579",
+      "sumsSha256": "71c7af76af6b312804fa4a99e9c404b7628bdbd1a373fe2ce85029e5cbf62fdb",
       "stateSha256": "8b67a3e9d3f9e893f96fd53d4d36bc71ab5f18e416ccf2828c9b4ebd6db24cdc",
       "ticksSha256": "bfa94a35e96708013c383339646136d5ab5801df9a217b101c80a6b9ad0af1d3"
     }
@@ -34,14 +34,12 @@
         "Textures/colormap.ktx2": "948a170bb0854c430fd15d79c2ca413e39fa61ca86719e4abaa1d422b9e82dbe"
       }
     },
-    "pillar-obelisk": {
-      "glb": "95b0a8136633a04e2c8d6c331fa04a15eb7857171acc07ff367949e9e997b8c7",
-      "images": {
-        "Textures/colormap.ktx2": "948a170bb0854c430fd15d79c2ca413e39fa61ca86719e4abaa1d422b9e82dbe"
-      }
-    },
     "tender-skinned": {
       "glb": "0759e7551fd79c844c340dca0bd46f49b3752d906701b1a275cad8c1a1a72972",
+      "images": {}
+    },
+    "tower-skinned": {
+      "glb": "7a8b742fc9a6399d0df4494c1bf4f0c7730cb69ad2b291f892c34fa3d06dece5",
       "images": {}
     }
   }
