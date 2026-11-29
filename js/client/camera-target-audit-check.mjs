@@ -28,7 +28,7 @@ const CLASSIFIED = [
   { file: "play.js", label: "debug: oscraft.centreOn", re: /return renderer3d \? renderer3d\.setCamera\(\{ target: \[x, groundAt/ },
   { file: "debug_api.js", label: "debug: oscraft.setCamera patch", re: /^\s*r\.setCamera\(patch\);$/ },
   { file: "debug_api.js", label: "debug: oscraft centre on unit", re: /^\s*r\.setCamera\(\{ target: \[u\.x, 0, u\.z\] \}\);$/ },
-  { file: "play.js", label: "debug: capture camera fit (?capture=1 hook)", re: /renderer3d\.setCamera\(\{ target, distance, pitch: captureFit\.pitch/ },
+  { file: "capture_hook.js", label: "debug: capture camera fit (?capture=1 hook)", re: /env\.renderer\(\)\.setCamera\(\{ target, distance, pitch: captureFit\.pitch/ },
 ];
 
 const SKIPPED = [

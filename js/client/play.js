@@ -60,6 +60,7 @@ import { createPackEditor } from "./pack_editor.js";
 import { changeFrames, chunkFrames, createPackReceiver, packStateFrames } from "./pack_sync.js";
 import { createCover, createLoadGate, PHASE } from "./load_gate.js";
 import { runWarmup } from "./warmup.js";
+import { installCapture } from "./capture_hook.js";
 
 let W = 32;
 let H = 24;
@@ -3624,102 +3625,32 @@ async function main() {
   joinRoom();
 
   let worldBuilt = false;
-  function installCapture() {
-    const captureFit = { pitch: 0.7, minHeightPx: 24, unitHeight: 1, maxDistance: 200, maxHeightPx: 96 };
-    window.__fxOff = true;
-    window.__ciWorldReady = () => worldBuilt;
-    window.__ciCaptureState = () => ({
-      ticks: localGame ? localGame.ticks() : null,
-      worldBuilt,
-      renderer: !!renderer3d,
-      live: gate.live,
-      simUnits: simUnits().length,
-      shownUnits: currentUnits().length,
-      shownUnitsNote: "capture draws every sim unit (fog bypassed); shownToPlayer is the fog-filtered count",
-      shownToPlayer: fogview ? fogview.filter(simUnits()).length : null,
-      fogFilter: !!fogview,
-      unitDraws: typeof drawCounts === "object" ? drawCounts.unit : null,
-      terrainDraws: typeof drawCounts === "object" ? drawCounts.terrain : null,
-      orbitOrigin,
-      fit: window.__ciLastFit ?? null,
-      modelStatus: [...new Set(simUnits().map((u) => u.type))].map((t) => [t, unitMeshes[t] === undefined ? "pending" : unitMeshes[t] === null ? "failed" : "loaded"]),
-      modelQueue: unitModelQueue.length,
-      modelRunning: unitModelRunning,
-      samplePositions: simUnits().slice(0, 3).map((u) => [u.id, u.type, u.x, u.z, u.player]),
-    });
-    window.__ciCaptureLoad = (text) => {
-      localGame.replay_load(text);
-      return localGame.ticks();
-    };
-    const liveSetCamera = renderer3d.setCamera;
-    renderer3d.setCamera = (opts) => (opts && opts.captureAim === true ? liveSetCamera.call(renderer3d, opts) : undefined);
-    window.__ciCaptureReady = async () => {
-      for (const u of currentUnits()) if (unitMeshes[u.type] === undefined) queueUnitModel(u.type, true);
-      const until = performance.now() + 120000;
-      while (unitModelRunning > 0 || unitModelQueue.length > 0) {
-        if (performance.now() > until) throw new Error("capture: unit models did not load");
-        await delay(100);
-      }
-      return true;
-    };
-    const projectCapture = (x, y, z) => {
-      const m = viewProjection(renderer3d.camera, canvas.width / canvas.height);
-      const cw = m[3] * x + m[7] * y + m[11] * z + m[15];
-      const cx = (m[0] * x + m[4] * y + m[8] * z + m[12]) / cw;
-      const cy = (m[1] * x + m[5] * y + m[9] * z + m[13]) / cw;
-      return { px: (cx * 0.5 + 0.5) * canvas.width, py: (0.5 - cy * 0.5) * canvas.height, inFront: cw > 0 };
-    };
-    const insideFrame = (p) => p.inFront && p.px >= 0 && p.px <= canvas.width && p.py >= 0 && p.py <= canvas.height;
-    const aimCapture = (target, distance) => renderer3d.setCamera({ target, distance, pitch: captureFit.pitch, maxDistance: captureFit.maxDistance, minDistance: 1, captureAim: true });
-    const fitCapture = (tick) => {
-      const units = currentUnits().filter((u) => captureLaneZ === null || Math.abs(u.z - captureLaneZ) <= 4);
-      if (!units.length) throw new Error("capture: no units at tick " + tick);
-      const target = [units.reduce((s, u) => s + u.x, 0) / units.length, 0, units.reduce((s, u) => s + u.z, 0) / units.length];
-      const framed = (d) => {
-        aimCapture(target, d);
-        return units.every((u) => insideFrame(projectCapture(u.x, 0, u.z)) && insideFrame(projectCapture(u.x, captureFit.unitHeight, u.z)));
-      };
-      if (!framed(captureFit.maxDistance)) throw new Error("capture check failed at tick " + tick + ": units not all in frame even at distance " + captureFit.maxDistance);
-      let lo = 1;
-      let hi = captureFit.maxDistance;
-      for (let i = 0; i < 40; i++) {
-        const mid = (lo + hi) / 2;
-        if (framed(mid)) hi = mid;
-        else lo = mid;
-      }
-      const rowsAt = (d) => {
-        aimCapture(target, d);
-        return units.map((u) => {
-          const base = projectCapture(u.x, 0, u.z);
-          const top = projectCapture(u.x, captureFit.unitHeight, u.z);
-          return { id: u.id, type: u.type, inside: insideFrame(base) && insideFrame(top), heightPx: Math.round(Math.abs(base.py - top.py)) };
-        });
-      };
-      let distance = hi;
-      let rows = rowsAt(distance);
-      const tallest = Math.max(...rows.map((r) => r.heightPx));
-      if (tallest > captureFit.maxHeightPx) {
-        distance = distance * tallest / captureFit.maxHeightPx;
-        rows = rowsAt(distance);
-      }
-      const fit = { tick, distance, units: rows.length, minHeightPx: Math.min(...rows.map((r) => r.heightPx)), rows };
-      const bad = rows.filter((r) => !r.inside || r.heightPx < captureFit.minHeightPx);
-      if (bad.length) throw new Error("capture check failed at tick " + tick + ": " + JSON.stringify({ distance, minHeightPx: fit.minHeightPx, bad }));
-      return fit;
-    };    window.__ciCaptureFrame = (tick) => {
-      if (!worldBuilt || !renderer3d) throw new Error("capture before the world is built");
-      localGame.replay_seek(tick);
-      if (localGame.ticks() !== tick) throw new Error(`capture reached tick ${localGame.ticks()} for ${tick}`);
+  if (captureMode) installCapture({
+    game: () => localGame,
+    ready: () => worldBuilt,
+    renderer: () => renderer3d,
+    canvas: () => canvas,
+    live: () => gate.live,
+    simUnits: () => simUnits(),
+    currentUnits: () => currentUnits(),
+    fog: () => fogview,
+    drawCounts: () => drawCounts,
+    orbitOrigin: () => orbitOrigin,
+    unitMeshes: () => unitMeshes,
+    modelQueueLength: () => unitModelQueue.length,
+    modelRunning: () => unitModelRunning,
+    queueUnitModel: (type, ahead) => queueUnitModel(type, ahead),
+    delay: (ms) => delay(ms),
+    captureLaneZ: () => captureLaneZ,
+    resetFrameClock: () => {
       tickStampMs = null;
       lastDrawMs = null;
-      globalThis.__ciClockMs = 0;
-      window.__ciLastFit = fitCapture(tick);
+    },
+    draw: () => {
       if (fogview) fogview.draw();
       drawWorld3d();
-      return canvas.toDataURL("image/png");
-    };
-  }
-  if (captureMode) installCapture();
+    },
+  });
   function frameStep(now) {
     if (captureMode) return;
     frameTimer.tick();
