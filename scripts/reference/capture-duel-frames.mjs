@@ -10,7 +10,7 @@ import { contentType } from "../dev/mime.mjs";
 import { sleep } from "../lib/sleep.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
-const [siteArg, outArg] = process.argv.slice(2);
+const [siteArg, outArg, laneArg] = process.argv.slice(2);
 if (!siteArg || !outArg) {
   console.error("usage: capture-duel-frames.mjs <site-dir> <out-dir>");
   process.exit(2);
@@ -129,7 +129,7 @@ try {
   await cdp.send("Inspector.enable");
   await cdp.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 720, deviceScaleFactor: 2, mobile: false });
   const { port: sitePort } = server.address();
-  await cdp.send("Page.navigate", { url: `http://127.0.0.1:${sitePort}/js/client/play.html?ci=1&capture=1&pack=scenarios/duel-routes&nomods=1` });
+  await cdp.send("Page.navigate", { url: `http://127.0.0.1:${sitePort}/js/client/play.html?ci=1&capture=1&pack=scenarios/duel-routes&nomods=1${laneArg ? "&laneZ=" + laneArg : ""}` });
   await waitFor("the duel world", () => cdp.evaluate("typeof window.__ciWorldReady === 'function' && window.__ciWorldReady() === true").catch(() => false), WORLD_WAIT_MS);
   const loaded = await cdp.evaluate(`window.__ciCaptureLoad(${JSON.stringify(replayText)})`);
   const runId = await cdp.evaluate("(window.__ciRunId = Math.random().toString(36).slice(2))");

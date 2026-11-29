@@ -33,10 +33,12 @@ function record(args) {
     for (const [ext, bytes] of Object.entries(parts)) fs.writeFileSync(path.join(witnessDir, `${name}.${ext}`), bytes);
     entries[name] = { sumsSha256: sha256(parts.SHA256SUMS), stateSha256: sha256(parts["state.jsonl"]), ticksSha256: sha256(parts["ticks.txt"]) };
   }
+  const file = path.join(witnessDir, "witness.json");
+  const previous = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")).entries ?? {} : {};
   const witness = {
     replaySha256: sha256(fs.readFileSync(path.join(replays, "duel-routes.replay"))),
     hashesSha256: sha256(fs.readFileSync(path.join(replays, "duel-routes.hashes"))),
-    entries,
+    entries: { ...previous, ...entries },
   };
   fs.writeFileSync(path.join(witnessDir, "witness.json"), JSON.stringify(witness, null, 2) + "\n");
   console.log(`frame witness recorded: ${Object.keys(entries).join(", ")}`);

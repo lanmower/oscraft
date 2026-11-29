@@ -2522,3 +2522,9 @@ Open, found in this pass, not fixed:
 - state.jsonl: shownUnits counts every sim unit in capture mode (fog bypassed); shownUnitsNote says so and shownToPlayer is the fog-filtered count.
 - rust/crates/web/site/main.js: its version-change reload goes through reloadPage, which is off in capture mode.
 - DESIGN.md: gates=102, gate path refs=88.
+
+## 2026-11-29 Duel frames: per-lane crops (lanmower)
+
+- Window oscraft-lanes-2 (/workspace/tmp/oscraft/reference/run26-result.txt): three lane crops (4.5, 12.5, 20.5) with 21 frames each; the lane 4.5 set re-checked for determinism (LANE_DETERMINISTIC); the witness and check-all (102 of 102) pass.
+- Unit size in the lane crops, from state.jsonl: lane 4.5 tallest 73 px, shortest 60 px; lane 12.5 tallest 70 px, shortest 42 px; lane 20.5 tallest 73 px, shortest 60 px. All within the 96 px cap and at or above the 24 px floor.
+- Cause of the first pass's size: the fit took the nearest camera (2.25 cells for lanes 4.5 and 20.5), so units were 489 px. The fit now backs the camera off to the 96 px cap; the full-map frames never reach the cap, so they are unchanged.

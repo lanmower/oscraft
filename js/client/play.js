@@ -108,6 +108,7 @@ const U16_MAX = 0xffff;
 const params = new URLSearchParams(location.search);
 const noMods = params.get("nomods") === "1";
 const captureMode = params.get("capture") === "1";
+const captureLaneZ = params.get("laneZ") === null ? null : Number(params.get("laneZ"));
 const relayUrls = params.get("relay") ? params.get("relay").split(",") : null;
 const namespace = params.get("ns") || "oscraft";
 const debugOn = params.has("debug");
@@ -3624,7 +3625,7 @@ async function main() {
 
   let worldBuilt = false;
   function installCapture() {
-    const captureFit = { pitch: 0.7, minHeightPx: 24, unitHeight: 1, maxDistance: 200 };
+    const captureFit = { pitch: 0.7, minHeightPx: 24, unitHeight: 1, maxDistance: 200, maxHeightPx: 96 };
     window.__fxOff = true;
     window.__ciWorldReady = () => worldBuilt;
     window.__ciCaptureState = () => ({
@@ -3671,7 +3672,7 @@ async function main() {
     const insideFrame = (p) => p.inFront && p.px >= 0 && p.px <= canvas.width && p.py >= 0 && p.py <= canvas.height;
     const aimCapture = (target, distance) => renderer3d.setCamera({ target, distance, pitch: captureFit.pitch, maxDistance: captureFit.maxDistance, minDistance: 1, captureAim: true });
     const fitCapture = (tick) => {
-      const units = currentUnits();
+      const units = currentUnits().filter((u) => captureLaneZ === null || Math.abs(u.z - captureLaneZ) <= 4);
       if (!units.length) throw new Error("capture: no units at tick " + tick);
       const target = [units.reduce((s, u) => s + u.x, 0) / units.length, 0, units.reduce((s, u) => s + u.z, 0) / units.length];
       const framed = (d) => {
@@ -3686,18 +3687,26 @@ async function main() {
         if (framed(mid)) hi = mid;
         else lo = mid;
       }
-      aimCapture(target, hi);
-      const rows = units.map((u) => {
-        const base = projectCapture(u.x, 0, u.z);
-        const top = projectCapture(u.x, captureFit.unitHeight, u.z);
-        return { id: u.id, type: u.type, inside: insideFrame(base) && insideFrame(top), heightPx: Math.round(Math.abs(base.py - top.py)) };
-      });
-      const fit = { tick, distance: hi, units: rows.length, minHeightPx: Math.min(...rows.map((r) => r.heightPx)), rows };
+      const rowsAt = (d) => {
+        aimCapture(target, d);
+        return units.map((u) => {
+          const base = projectCapture(u.x, 0, u.z);
+          const top = projectCapture(u.x, captureFit.unitHeight, u.z);
+          return { id: u.id, type: u.type, inside: insideFrame(base) && insideFrame(top), heightPx: Math.round(Math.abs(base.py - top.py)) };
+        });
+      };
+      let distance = hi;
+      let rows = rowsAt(distance);
+      const tallest = Math.max(...rows.map((r) => r.heightPx));
+      if (tallest > captureFit.maxHeightPx) {
+        distance = distance * tallest / captureFit.maxHeightPx;
+        rows = rowsAt(distance);
+      }
+      const fit = { tick, distance, units: rows.length, minHeightPx: Math.min(...rows.map((r) => r.heightPx)), rows };
       const bad = rows.filter((r) => !r.inside || r.heightPx < captureFit.minHeightPx);
-      if (bad.length) throw new Error("capture check failed at tick " + tick + ": " + JSON.stringify({ distance: hi, minHeightPx: fit.minHeightPx, bad }));
+      if (bad.length) throw new Error("capture check failed at tick " + tick + ": " + JSON.stringify({ distance, minHeightPx: fit.minHeightPx, bad }));
       return fit;
-    };
-    window.__ciCaptureFrame = (tick) => {
+    };    window.__ciCaptureFrame = (tick) => {
       if (!worldBuilt || !renderer3d) throw new Error("capture before the world is built");
       localGame.replay_seek(tick);
       if (localGame.ticks() !== tick) throw new Error(`capture reached tick ${localGame.ticks()} for ${tick}`);
