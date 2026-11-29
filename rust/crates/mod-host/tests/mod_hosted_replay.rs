@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use mod_host::{build_image, ModHost};
+use mod_host::{build_image, ModHost, ModRuntime};
 use replay::{Command, Recording, Replayer};
 use sim::fixed;
 

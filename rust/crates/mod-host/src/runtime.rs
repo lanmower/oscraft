@@ -36,9 +36,25 @@ pub trait ModRuntime {
     fn events(&self) -> &'static [(&'static str, &'static str)];
     fn sim(&self) -> Ref<'_, Sim>;
     fn sim_mut(&self) -> RefMut<'_, Sim>;
+    fn start_recording(&mut self, image: &str, max_units: usize);
+    fn record_command(&mut self, command: replay::Command) -> bool;
+    fn unmapped_commands(&self) -> Vec<String>;
+    fn finish_recording(&mut self) -> Result<String, String>;
 }
 
 impl ModRuntime for ModHost {
+    fn start_recording(&mut self, image: &str, max_units: usize) {
+        ModHost::start_recording(self, image, max_units)
+    }
+    fn record_command(&mut self, command: replay::Command) -> bool {
+        ModHost::record_command(self, command)
+    }
+    fn unmapped_commands(&self) -> Vec<String> {
+        ModHost::unmapped_commands(self)
+    }
+    fn finish_recording(&mut self) -> Result<String, String> {
+        ModHost::finish_recording(self)
+    }
     fn set_sim(&mut self, sim: Sim) {
         ModHost::set_sim(self, sim)
     }
