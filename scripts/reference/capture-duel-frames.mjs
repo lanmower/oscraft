@@ -175,6 +175,7 @@ try {
     `--user-data-dir=${profile}`, `--remote-debugging-port=${port}`, "--remote-debugging-address=127.0.0.1",
     "--no-first-run", "--no-default-browser-check", "--no-sandbox", "--disable-dev-shm-usage",
     "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist",
+    ...(process.env.CHROMIUM_EXTRA_FLAGS ?? "").split(" ").filter(Boolean),
     "about:blank",
   ], { stdio: "ignore", detached: true });
   child.on("exit", (code, signal) => stage(`chromium exited (code ${code}, signal ${signal})`));
