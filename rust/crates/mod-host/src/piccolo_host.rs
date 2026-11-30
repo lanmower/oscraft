@@ -2636,6 +2636,7 @@ fn bind<'gc>(ctx: Context<'gc>, env: Table<'gc>, sh: &Sh) {
         let u = known_unit(&sh.sim, a(c, &s, 0)?).map_err(|m| fail(c, m))?;
         let kind = u8::try_from(kind).map_err(|_| fail(c, format!("invalid_order: {kind}")))?;
         let ok = sh.sim.issue_order_kind(u, kind, x, y).is_ok();
+        record_sim(&mut sh, || replay::Command::Kind { unit: u, kind, x, y });
         s.replace(c, ok);
         Ok(CallbackReturn::Return)
     });
