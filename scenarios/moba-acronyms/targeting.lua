@@ -138,24 +138,34 @@ end
 
 local cache_tick = -1
 local died_at_tick, picked_at_tick = {}, {}
-local function best_in_reach(unit, range, aggro_target)
+local THREAT_FINISH_PERCENT = 25
+
+local function threat_rank(unit, candidate)
+  local attacking = game.attack_order(candidate) == unit or game.strike_of(candidate) == unit
+  local finishable = unit_hp(candidate) * 100 <= game.max_hp(candidate) * THREAT_FINISH_PERCENT
+  local caster = game.mana(candidate) > 0
+  return (attacking and 0 or 4) + (finishable and 0 or 2) + (caster and 0 or 1)
+end
+
+local function best_in_reach(unit, range, aggro_target, threat)
   local reach = game.strike_reach(unit, range)
   local forced_class, attacker_kind = nil, nil
-  local best, best_class, best_distance_sq = NO_UNIT, nil, nil
+  local best, best_class, best_rank, best_distance_sq = NO_UNIT, nil, nil, nil
   for k = 1, #reach, 2 do
     local j, distance_sq = reach[k], reach[k + 1]
     if attacker_kind == nil then forced_class, attacker_kind = game.class_override(unit), kind_of(unit) end
     local class = class_order(forced_class, attacker_kind, kind_of(j), aggro_target == j)
+    local rank = threat and threat_rank(unit, j) or 0
     if best_class == nil or class < best_class
-      or (class == best_class and (distance_sq < best_distance_sq or (distance_sq == best_distance_sq and j < best))) then
-      best, best_class, best_distance_sq = j, class, distance_sq
+      or (class == best_class and (rank < best_rank or (rank == best_rank and (distance_sq < best_distance_sq or (distance_sq == best_distance_sq and j < best))))) then
+      best, best_class, best_rank, best_distance_sq = j, class, rank, distance_sq
     end
   end
   return best
 end
 
 function targeting.best_in_range(unit, range)
-  return best_in_reach(unit, range, game.aggro_target(unit))
+  return best_in_reach(unit, range, game.aggro_target(unit), true)
 end
 
 function targeting.strike_choice(unit)
@@ -168,7 +178,7 @@ function targeting.strike_choice(unit)
   local last = game.strike_of(unit)
   local last_died_since_picked = (died_at_tick[last] or -1) >= (picked_at_tick[unit] or 0)
   if last >= 0 and not last_died_since_picked and unit_alive(last) and game.can_strike(unit, last) and game.can_target(unit, last) then return last end
-  local pick = best_in_reach(unit, range, game.aggro_target(unit))
+  local pick = best_in_reach(unit, range, game.aggro_target(unit), game.strikes_on_move(unit))
   if pick >= 0 then picked_at_tick[unit] = game.ticks() end
   return pick
 end

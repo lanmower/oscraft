@@ -56,7 +56,7 @@ const FRAME_REFUSED: &str = "frame_refused: on_frame reads the simulation and dr
 const FRAME_GAME_READERS: &[&str] = &[
     "xp", "xp_curve", "xp_rate", "xp_bounty", "deny_xp_pct", "assist_radius_milli", "upgrade_bits", "stat_value",
     "item_bonus", "alive", "is_summoned", "counter", "recent_hitters", "heavy_hit_age", "attr_field",
-    "spell_block_left", "item_lock_left", "holds_fire", "unit_heading", "turn_step", "bearing", "cast_point",
+    "spell_block_left", "item_lock_left", "holds_fire", "strikes_on_move", "unit_heading", "turn_step", "bearing", "cast_point",
     "cast_target", "map_size", "tile", "tree_info", "tree_count", "trees_near", "list_abilities", "list_events",
     "unit_scale", "is_computer", "player_controller", "props", "props_near", "units_near", "within", "team",
     "hostile", "filter_bits", "is_structure", "is_attributed", "unit_stash", "item_info", "item_owner",
@@ -1572,6 +1572,12 @@ fn bind_unit_primitives<'gc>(ctx: Context<'gc>, game: Table<'gc>, sh: &Sh) {
         let sh = sh.borrow();
         let u = known_unit(&sh.sim, a(c, &s, 0)?).map_err(|m| fail(c, m))?;
         s.replace(c, sh.sim.holds_fire(u));
+        Ok(CallbackReturn::Return)
+    });
+    native!(ctx, game, "strikes_on_move", [sh], |c, s| {
+        let sh = sh.borrow();
+        let u = known_unit(&sh.sim, a(c, &s, 0)?).map_err(|m| fail(c, m))?;
+        s.replace(c, sh.sim.strikes_on_move(u));
         Ok(CallbackReturn::Return)
     });
     native!(ctx, game, "unit_heading", [sh], |c, s| {
