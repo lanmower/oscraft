@@ -4850,7 +4850,10 @@ impl ModHost {
             Cmd::UseItem { unit, slot, target, x, y } => self.cast_allowed(unit, slot, target, x, y, true),
             _ => true,
         };
-        let mapped = self.sh.borrow().recorder.is_some().then(|| record::map(&cmd));
+        let mapped = {
+            let sh = self.sh.borrow();
+            sh.recorder.is_some().then(|| record::map(&cmd, &sh.sim))
+        };
         let requests = {
             let mut guard = self.sh.borrow_mut();
             let sh = &mut *guard;

@@ -14,8 +14,16 @@ fn unmapped(cmd: &Cmd) -> Mapped {
     Mapped::Unmapped(text.split([' ', '(', '{']).next().unwrap_or_default().to_owned())
 }
 
-pub fn map(cmd: &Cmd) -> Mapped {
+pub fn map(cmd: &Cmd, sim: &Sim) -> Mapped {
     use Cmd as C;
+    let living = match cmd {
+        C::Damage { caster, .. } => Some(*caster),
+        C::Buff { unit, .. } | C::Cast { unit, .. } | C::Attack { unit, .. } | C::Follow { unit, .. } | C::UseItem { unit, .. } | C::Buy { unit, .. } | C::Sell { unit, .. } | C::Unstash { unit, .. } | C::MoveItem { unit, .. } | C::StashItem { unit, .. } | C::SkillUp { unit, .. } | C::AttackMove { unit, .. } | C::PackStash { unit } | C::Order { unit, .. } | C::Hold { unit } => Some(*unit),
+        _ => None,
+    };
+    if living.is_some_and(|unit| !sim.alive(unit)) {
+        return Mapped::Silent;
+    }
     match cmd {
         C::Fx(_) => Mapped::Silent,
         C::Ui { body } => Mapped::Replay(Replayed::Ui { body: body.clone() }),
