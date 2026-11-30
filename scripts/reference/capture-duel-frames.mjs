@@ -189,7 +189,7 @@ try {
   const { port: sitePort } = server.address();
   if (process.env.CAPTURE_PROFILE) await cdp.send("Profiler.enable").then(() => cdp.send("Profiler.start"));
   stage(`page: navigating to play.html (pack ${pack})`);
-  await cdp.send("Page.navigate", { url: `http://127.0.0.1:${sitePort}/js/client/play.html?ci=1&capture=1&pack=${pack}&nomods=1${laneArg ? "&laneZ=" + laneArg : ""}` }, DEADLINE.navigate);
+  await cdp.send("Page.navigate", { url: `http://127.0.0.1:${sitePort}/js/client/play.html?ci=1&capture=1&pack=${pack}&nomods=1${laneArg ? "&laneZ=" + laneArg : ""}${process.env.CAPTURE_BAND ? "&band=" + encodeURIComponent(process.env.CAPTURE_BAND) : ""}` }, DEADLINE.navigate);
   if (process.env.CAPTURE_PROFILE) {
     stage("profile: sampling the page main thread for 20 s");
     await sleep(20000);

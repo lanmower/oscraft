@@ -3642,6 +3642,7 @@ async function main() {
     queueUnitModel: (type, ahead) => queueUnitModel(type, ahead),
     delay: (ms) => delay(ms),
     captureLaneZ: () => captureLaneZ,
+    captureBand: () => params.get("band"),
     resetFrameClock: () => {
       tickStampMs = null;
       lastDrawMs = null;

@@ -1,5 +1,12 @@
 import { viewProjection } from "./render3d.js";
 
+function parseBand(text) {
+  if (!text) return null;
+  const [z, halfWidth, xMin, xMax] = String(text).split(",").map(Number);
+  if (![z, halfWidth, xMin, xMax].every(Number.isFinite)) throw new Error("capture band wants z,halfWidth,xMin,xMax: " + text);
+  return { z, halfWidth, xMin, xMax };
+}
+
 export function installCapture(env) {
   const captureFit = { pitch: 0.7, minHeightPx: 24, unitHeight: 1, maxDistance: 200, maxHeightPx: 96 };
   window.__fxOff = true;
@@ -60,8 +67,12 @@ export function installCapture(env) {
   };
   const aimCapture = (target, distance) => env.renderer().setCamera({ target, distance, pitch: captureFit.pitch, maxDistance: captureFit.maxDistance, minDistance: 1, captureAim: true });
   const fitCapture = (tick) => {
+    const band = parseBand(env.captureBand());
     const laneZ = env.captureLaneZ();
-    const units = env.currentUnits().filter((u) => laneZ === null || Math.abs(u.z - laneZ) <= 4);
+    const inCrop = (u) => (band
+      ? Math.abs(u.z - band.z) <= band.halfWidth && u.x >= band.xMin && u.x <= band.xMax
+      : laneZ === null || Math.abs(u.z - laneZ) <= 4);
+    const units = env.currentUnits().filter(inCrop);
     if (!units.length) throw new Error("capture: no units at tick " + tick);
     const target = [units.reduce((s, u) => s + u.x, 0) / units.length, 0, units.reduce((s, u) => s + u.z, 0) / units.length];
     const framed = (d) => {
