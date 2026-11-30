@@ -10,10 +10,6 @@ pub mod duel;
 
 const TICKS_PER_SECOND: u32 = 16;
 
-pub fn trace_on() -> bool {
-    std::env::var_os("OSCRAFT_TRACE").is_some()
-}
-
 pub const SNAP_EVERY: u32 = 64;
 pub const MAX_SPEED: u32 = 64;
 
@@ -337,6 +333,7 @@ pub enum Command {
     Revive { unit: usize, x: i32, y: i32 },
     SpawnFor { player: u8, kind: u32, x: i32, y: i32 },
     SetHeading { unit: usize, heading: i32 },
+    TakeResource { unit: usize, want: i32 },
 }
 
 fn num<T: FromStr>(it: &mut SplitWhitespace) -> Option<T> {
@@ -693,6 +690,10 @@ impl Command {
             Command::Revive { unit, x, y } => sim.revive_unit(*unit, *x, *y),
             Command::SpawnFor { player, kind, x, y } => sim.spawn_for(*player, *kind, *x, *y).is_some(),
             Command::SetHeading { unit, heading } => sim.set_heading(*unit, *heading),
+            Command::TakeResource { unit, want } => {
+                sim.take_resource(*unit, *want);
+                true
+            }
         }
     }
 
@@ -1009,6 +1010,11 @@ impl Command {
                 put(&mut o, *heading);
                 "sh"
             }
+            Command::TakeResource { unit, want } => {
+                put(&mut o, *unit);
+                put(&mut o, *want);
+                "tk"
+            }
             Command::Respawn { unit, kind, player, x, y } => {
                 put(&mut o, unit);
                 put(&mut o, kind);
@@ -1090,6 +1096,7 @@ impl Command {
             "rv" => Command::Revive { unit: num(it)?, x: num(it)?, y: num(it)? },
             "sf" => Command::SpawnFor { player: num(it)?, kind: num(it)?, x: num(it)?, y: num(it)? },
             "sh" => Command::SetHeading { unit: num(it)?, heading: num(it)? },
+            "tk" => Command::TakeResource { unit: num(it)?, want: num(it)? },
             "rn" => Command::Respawn { unit: num(it)?, kind: num(it)?, player: num(it)?, x: num(it)?, y: num(it)? },
             _ => return None,
         })
@@ -1253,9 +1260,6 @@ impl Recording {
     }
 
     fn note(&mut self, tick: u32, cmd: Command) {
-        if trace_on() {
-            eprintln!("RECORDED tick {tick} {}", cmd.encode());
-        }
         let line = format!("{tick} {}", cmd.encode());
         if self.cmds.len() >= MAX_KEPT {
             self.mark_incomplete(tick);
@@ -1562,9 +1566,6 @@ impl Replayer {
             match cmd {
                 Command::Cadence { paths, vision } => self.cad = (*paths, *vision),
                 _ => {
-                    if trace_on() {
-                        eprintln!("REPLAYED tick {t} {}", cmd.encode());
-                    }
                     cmd.apply(sim);
                 }
             }
@@ -1697,6 +1698,7 @@ mod format_three_tests {
             Command::Revive { unit: 1, x: 2, y: 3 },
             Command::SpawnFor { player: 255, kind: 2, x: 3, y: 4 },
             Command::SetHeading { unit: 1, heading: 2 },
+            Command::TakeResource { unit: 1, want: 2 },
         ];
         for verdict in verdicts { out.push(Command::Trade { verdict }); }
         out
