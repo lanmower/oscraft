@@ -374,6 +374,7 @@ pub enum Command {
     SpawnImage { caster: usize, x: i32, y: i32, life: i32, out: i32, inc: i32 },
     RollBounty { unit: usize },
     RandomBits,
+    ChaseSet { unit: usize, target: i32, kind: u8, x: i32, y: i32 },
 }
 
 fn num<T: FromStr>(it: &mut SplitWhitespace) -> Option<T> {
@@ -813,6 +814,10 @@ impl Command {
             }
             Command::RandomBits => {
                 sim.random_bits();
+                true
+            }
+            Command::ChaseSet { unit, target, kind, x, y } => {
+                sim.chase_set(*unit, *target, *kind, *x, *y);
                 true
             }
         }
@@ -1334,6 +1339,14 @@ impl Command {
                 "rb"
             }
             Command::RandomBits => "rq",
+            Command::ChaseSet { unit, target, kind, x, y } => {
+                put(&mut o, *unit);
+                put(&mut o, *target);
+                put(&mut o, *kind);
+                put(&mut o, *x);
+                put(&mut o, *y);
+                "cs"
+            }
             Command::Respawn { unit, kind, player, x, y } => {
                 put(&mut o, unit);
                 put(&mut o, kind);
@@ -1452,6 +1465,7 @@ impl Command {
             "si" => Command::SpawnImage { caster: num(it)?, x: num(it)?, y: num(it)?, life: num(it)?, out: num(it)?, inc: num(it)? },
             "rb" => Command::RollBounty { unit: num(it)? },
             "rq" => Command::RandomBits,
+            "cs" => Command::ChaseSet { unit: num(it)?, target: num(it)?, kind: num(it)?, x: num(it)?, y: num(it)? },
             "rn" => Command::Respawn { unit: num(it)?, kind: num(it)?, player: num(it)?, x: num(it)?, y: num(it)? },
             _ => return None,
         })
@@ -2111,6 +2125,7 @@ mod format_three_tests {
             Command::ReplaceItem { unit: 1, slot: 2, item: 3, count: 4 },
             Command::SetItemOwner { unit: 1, slot: 2, player: 3 },
             Command::SpawnImage { caster: 1, x: 2, y: 3, life: 4, out: 5, inc: 6 },
+            Command::ChaseSet { unit: 1, target: -1, kind: 2, x: 3, y: 4 },
             Command::RollBounty { unit: 7 },
             Command::RandomBits,
         ];

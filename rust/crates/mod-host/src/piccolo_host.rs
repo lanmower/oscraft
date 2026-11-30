@@ -2663,6 +2663,7 @@ fn bind<'gc>(ctx: Context<'gc>, env: Table<'gc>, sh: &Sh) {
         let target = if target < 0 { -1 } else { known_unit(&sh.sim, target).map_err(|m| fail(c, m))? as i32 };
         let kind = u8::try_from(kind).map_err(|_| fail(c, format!("invalid_order: {kind}")))?;
         sh.sim.chase_set(u, target, kind, x, y);
+        record_sim(&mut sh, || replay::Command::ChaseSet { unit: u, target, kind, x, y });
         Ok(CallbackReturn::Return)
     });
     native!(ctx, game, "acquire_of", [sh], |c, s| {
