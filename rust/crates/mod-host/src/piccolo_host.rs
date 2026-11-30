@@ -4479,6 +4479,9 @@ impl ModHost {
                 Some(recorder) => recorder.tick(&mut sh.sim, true, true),
                 None => sh.sim.tick(),
             }
+            if replay::trace_on() {
+                eprintln!("HOST_TICK {} {:016x}", sh.sim.ticks(), sh.sim.state_hash());
+            }
         }
         let tick = self.sh.borrow().sim.ticks();
         self.lua.borrow_mut().enter(|ctx| {
@@ -4781,6 +4784,9 @@ impl ModHost {
     }
 
     fn apply_one(&mut self, cmd: Cmd) {
+        if replay::trace_on() {
+            eprintln!("CMD tick {} {:?}", self.sh.borrow().sim.ticks(), cmd);
+        }
         if let Cmd::UseItemOn { unit, slot, prop, target } = cmd {
             self.item_used_on(unit, slot, prop, target);
             return;
