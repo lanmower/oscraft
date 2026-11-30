@@ -17,8 +17,9 @@ if (!siteArg || !outArg) {
 }
 const site = path.resolve(siteArg);
 const out = path.resolve(outArg);
-const replayText = fs.readFileSync(path.join(root, "scenarios", "duel-routes", "replays", "duel-routes.replay"), "utf8");
-const ticks = fs.readFileSync(path.join(root, "scenarios", "duel-routes", "replays", "duel-routes.hashes"), "utf8")
+const pack = process.env.CAPTURE_PACK ?? "scenarios/duel-routes";
+const replayText = fs.readFileSync(process.env.CAPTURE_REPLAY ? path.resolve(process.env.CAPTURE_REPLAY) : path.join(root, pack, "replays", "duel-routes.replay"), "utf8");
+const ticks = process.env.CAPTURE_TICKS ? process.env.CAPTURE_TICKS.split(",").map(Number) : fs.readFileSync(path.join(root, "scenarios", "duel-routes", "replays", "duel-routes.hashes"), "utf8")
   .split("\n").filter(Boolean).map((line) => Number(line.split(" ")[0])).filter((tick) => tick % 64 === 0);
 const sha256 = (bytes) => crypto.createHash("sha256").update(bytes).digest("hex");
 const WORLD_WAIT_MS = Number(process.env.CAPTURE_WORLD_WAIT_MS ?? 240000);
@@ -129,7 +130,7 @@ try {
   await cdp.send("Inspector.enable");
   await cdp.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 720, deviceScaleFactor: 2, mobile: false });
   const { port: sitePort } = server.address();
-  await cdp.send("Page.navigate", { url: `http://127.0.0.1:${sitePort}/js/client/play.html?ci=1&capture=1&pack=scenarios/duel-routes&nomods=1${laneArg ? "&laneZ=" + laneArg : ""}` });
+  await cdp.send("Page.navigate", { url: `http://127.0.0.1:${sitePort}/js/client/play.html?ci=1&capture=1&pack=${pack}&nomods=1${laneArg ? "&laneZ=" + laneArg : ""}` });
   await waitFor("the duel world", () => cdp.evaluate("typeof window.__ciWorldReady === 'function' && window.__ciWorldReady() === true").catch(() => false), WORLD_WAIT_MS);
   const loaded = await cdp.evaluate(`window.__ciCaptureLoad(${JSON.stringify(replayText)})`);
   const runId = await cdp.evaluate("(window.__ciRunId = Math.random().toString(36).slice(2))");
