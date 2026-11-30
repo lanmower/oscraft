@@ -372,6 +372,8 @@ pub enum Command {
     ReplaceItem { unit: usize, slot: usize, item: usize, count: u32 },
     SetItemOwner { unit: usize, slot: usize, player: usize },
     SpawnImage { caster: usize, x: i32, y: i32, life: i32, out: i32, inc: i32 },
+    RollBounty { unit: usize },
+    RandomBits,
 }
 
 fn num<T: FromStr>(it: &mut SplitWhitespace) -> Option<T> {
@@ -805,6 +807,14 @@ impl Command {
             Command::ReplaceItem { unit, slot, item, count } => sim.replace_item(*unit, *slot, *item as u32 + 1, *count).is_ok(),
             Command::SetItemOwner { unit, slot, player } => sim.set_item_owner(*unit, *slot, *player).is_ok(),
             Command::SpawnImage { caster, x, y, life, out, inc } => sim.spawn_image(*caster, *x, *y, *life, *out, *inc).is_some(),
+            Command::RollBounty { unit } => {
+                sim.roll_bounty(*unit);
+                true
+            }
+            Command::RandomBits => {
+                sim.random_bits();
+                true
+            }
         }
     }
 
@@ -1319,6 +1329,11 @@ impl Command {
                 put(&mut o, *inc);
                 "si"
             }
+            Command::RollBounty { unit } => {
+                put(&mut o, *unit);
+                "rb"
+            }
+            Command::RandomBits => "rq",
             Command::Respawn { unit, kind, player, x, y } => {
                 put(&mut o, unit);
                 put(&mut o, kind);
@@ -1435,6 +1450,8 @@ impl Command {
             "ri" => Command::ReplaceItem { unit: num(it)?, slot: num(it)?, item: num(it)?, count: num(it)? },
             "io" => Command::SetItemOwner { unit: num(it)?, slot: num(it)?, player: num(it)? },
             "si" => Command::SpawnImage { caster: num(it)?, x: num(it)?, y: num(it)?, life: num(it)?, out: num(it)?, inc: num(it)? },
+            "rb" => Command::RollBounty { unit: num(it)? },
+            "rq" => Command::RandomBits,
             "rn" => Command::Respawn { unit: num(it)?, kind: num(it)?, player: num(it)?, x: num(it)?, y: num(it)? },
             _ => return None,
         })
@@ -2086,6 +2103,8 @@ mod format_three_tests {
             Command::ReplaceItem { unit: 1, slot: 2, item: 3, count: 4 },
             Command::SetItemOwner { unit: 1, slot: 2, player: 3 },
             Command::SpawnImage { caster: 1, x: 2, y: 3, life: 4, out: 5, inc: 6 },
+            Command::RollBounty { unit: 7 },
+            Command::RandomBits,
         ];
         for verdict in verdicts { out.push(Command::Trade { verdict }); }
         out

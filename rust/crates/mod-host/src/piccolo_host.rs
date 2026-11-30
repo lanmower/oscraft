@@ -1141,7 +1141,9 @@ fn bind_lua_libs<'gc>(ctx: Context<'gc>, env: Table<'gc>, sh: &Sh) -> Result<(),
             ))
         });
         native!(ctx, math, "random", [sh], |c, s| {
-            let bits = sh.borrow_mut().sim.random_bits();
+            let mut sh = sh.borrow_mut();
+            let bits = sh.sim.random_bits();
+            record_sim(&mut sh, || replay::Command::RandomBits);
             let (low, high) = match (s.get(0), s.get(1)) {
                 (Value::Nil, _) => {
                     s.replace(c, bits as f64 / (1u64 << 53) as f64);
@@ -1166,7 +1168,9 @@ fn bind_lua_libs<'gc>(ctx: Context<'gc>, env: Table<'gc>, sh: &Sh) -> Result<(),
                 s.replace(c, ());
                 return Ok(CallbackReturn::Return);
             }
-            let bits = sh.borrow_mut().sim.random_bits();
+            let mut sh = sh.borrow_mut();
+            let bits = sh.sim.random_bits();
+            record_sim(&mut sh, || replay::Command::RandomBits);
             s.replace(c, ((u128::from(bits) * n as u128) >> 53) as i64);
             Ok(CallbackReturn::Return)
         });
@@ -4596,6 +4600,7 @@ impl ModHost {
     fn death_of(&self, unit: usize, killer: Option<usize>) -> Death {
         let mut sh = self.sh.borrow_mut();
         let bounty = sh.sim.roll_bounty(unit);
+        record_sim(&mut sh, || replay::Command::RollBounty { unit });
         Death {
             victim: unit as u32,
             victim_player: sh.sim.player(unit),
