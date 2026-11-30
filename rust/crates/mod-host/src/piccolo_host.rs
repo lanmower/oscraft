@@ -1541,6 +1541,9 @@ fn bind_unit_primitives<'gc>(ctx: Context<'gc>, game: Table<'gc>, sh: &Sh) {
         let deg = i32::try_from(deg).map_err(|_| fail(c, format!("invalid_turn_rate: {deg}")))?;
         let mut sh = sh.borrow_mut();
         let unit = known_unit(&sh.sim, unit).map_err(|m| fail(c, m))?;
+        if replay::trace_on() {
+            eprintln!("PRE_TU tick {} hash {:016x} ts {}", sh.sim.ticks(), sh.sim.state_hash(), sh.sim.turn_step_of(unit));
+        }
         let set = sh.sim.set_turn_rate(unit, deg);
         record_sim(&mut sh, || replay::Command::SetTurnRate { unit, deg });
         s.replace(c, set);
