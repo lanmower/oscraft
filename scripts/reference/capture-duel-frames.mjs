@@ -186,8 +186,18 @@ try {
   await cdp.send("Inspector.enable");
   await cdp.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 720, deviceScaleFactor: 2, mobile: false });
   const { port: sitePort } = server.address();
+  if (process.env.CAPTURE_PROFILE) await cdp.send("Profiler.enable").then(() => cdp.send("Profiler.start"));
   stage(`page: navigating to play.html (pack ${pack})`);
   await cdp.send("Page.navigate", { url: `http://127.0.0.1:${sitePort}/js/client/play.html?ci=1&capture=1&pack=${pack}&nomods=1${laneArg ? "&laneZ=" + laneArg : ""}` }, DEADLINE.navigate);
+  if (process.env.CAPTURE_PROFILE) {
+    stage("profile: sampling the page main thread for 20 s");
+    await sleep(20000);
+    const stopped = await cdp.send("Profiler.stop", {}, 90000).catch((e) => { stage(`profile: stop failed: ${e.message}`); return {}; });
+    if (stopped.profile) fs.writeFileSync(process.env.CAPTURE_PROFILE, JSON.stringify(stopped.profile));
+    stage(`profile: ${stopped.profile ? "written to " + process.env.CAPTURE_PROFILE : "not written"}`);
+    cleanup();
+    process.exit(stopped.profile ? 0 : 1);
+  }
   stage("page: waiting for the world to build");
   await waitFor("the world", () => cdp.evaluate("typeof window.__ciWorldReady === 'function' && window.__ciWorldReady() === true", 15000).catch(() => false), DEADLINE.world);
   stage("page: world built");
