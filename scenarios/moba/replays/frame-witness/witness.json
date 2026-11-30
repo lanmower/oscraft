@@ -1,0 +1,33 @@
+{
+  "replaySha256": "b091453cc0376e0346a1f631194406ad401b8445cc12e8987883f29493ea7152",
+  "bands": {
+    "bandA": "226.5,8,40,130",
+    "bandB": "77,8,180,250"
+  },
+  "parts": {
+    "bandA-1": {
+      "sumsSha256": "e48cce87cc9ef2686f178b87d96c6354a95ad831c7525b486154907b32783c06",
+      "stateSha256": "0ac63f836ac241f8ece4efceb5903aa50a10c592df0f521c7047a88df2694214",
+      "ticksSha256": "d53cac03e8f5138e57e34f8c629513f4b5ed11d5164df9b04276c9885d0b89f1",
+      "frames": 10
+    },
+    "bandA-2": {
+      "sumsSha256": "bc04b1b0d675e039e9795c00596db16f2a1d43c0048eb66634710645bd68e717",
+      "stateSha256": "6fb3020662e1bbd3399bd5a93f95658339176696b017bf76b746e396b72e3675",
+      "ticksSha256": "c154aba8bba2e76ae9dbe6c1aaa671436a0e23d9b85d13b4758f6d1b20675d76",
+      "frames": 10
+    },
+    "bandB-1": {
+      "sumsSha256": "5c0592a0efa654f8d6e2ab9ac766ca4f297374a7bbda610dad082e36e0f4ebb0",
+      "stateSha256": "56ef90370b1d6142c40a0f78edbddfc6016a798f81b7cc2c80df4b014dd6bc93",
+      "ticksSha256": "d53cac03e8f5138e57e34f8c629513f4b5ed11d5164df9b04276c9885d0b89f1",
+      "frames": 10
+    },
+    "bandB-2": {
+      "sumsSha256": "679c1759460247dc2307ae5650926702f5e0322a61cc126e016969f553ee6df3",
+      "stateSha256": "177f2b20e0753bea6571e325868a7296371fa879a7d38f871dc224c736ce8f87",
+      "ticksSha256": "c154aba8bba2e76ae9dbe6c1aaa671436a0e23d9b85d13b4758f6d1b20675d76",
+      "frames": 10
+    }
+  }
+}
