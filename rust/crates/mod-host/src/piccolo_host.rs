@@ -2267,7 +2267,9 @@ fn bind<'gc>(ctx: Context<'gc>, env: Table<'gc>, sh: &Sh) {
         let unit = a(c, &s, 0)?;
         let mut sh = sh.borrow_mut();
         let unit = known_unit(&sh.sim, unit).map_err(|m| fail(c, m))?;
-        s.replace(c, sh.sim.join_spawn_group(unit).is_ok());
+        let joined = sh.sim.join_spawn_group(unit).is_ok();
+        record_sim(&mut sh, || replay::Command::JoinSpawnGroup { unit });
+        s.replace(c, joined);
         Ok(CallbackReturn::Return)
     });
     native!(ctx, game, "set_attack_hold", [sh], |c, s| {

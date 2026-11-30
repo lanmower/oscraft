@@ -378,6 +378,7 @@ pub enum Command {
     RemoveBlocker { id: u32 },
     RestoreTree { id: u32 },
     Teleport { unit: usize, x: i32, y: i32 },
+    JoinSpawnGroup { unit: usize },
 }
 
 fn num<T: FromStr>(it: &mut SplitWhitespace) -> Option<T> {
@@ -826,6 +827,7 @@ impl Command {
             Command::RemoveBlocker { id } => sim.remove_blocker(*id).is_ok(),
             Command::RestoreTree { id } => sim.restore_tree(*id).is_ok(),
             Command::Teleport { unit, x, y } => sim.teleport(*unit, *x, *y),
+            Command::JoinSpawnGroup { unit } => sim.join_spawn_group(*unit).is_ok(),
         }
     }
 
@@ -1367,6 +1369,10 @@ impl Command {
                 put(&mut o, *y);
                 "tp"
             }
+            Command::JoinSpawnGroup { unit } => {
+                put(&mut o, *unit);
+                "jg"
+            }
             Command::Respawn { unit, kind, player, x, y } => {
                 put(&mut o, unit);
                 put(&mut o, kind);
@@ -1489,6 +1495,7 @@ impl Command {
             "bx" => Command::RemoveBlocker { id: num(it)? },
             "rt" => Command::RestoreTree { id: num(it)? },
             "tp" => Command::Teleport { unit: num(it)?, x: num(it)?, y: num(it)? },
+            "jg" => Command::JoinSpawnGroup { unit: num(it)? },
             "rn" => Command::Respawn { unit: num(it)?, kind: num(it)?, player: num(it)?, x: num(it)?, y: num(it)? },
             _ => return None,
         })
@@ -2152,6 +2159,7 @@ mod format_three_tests {
             Command::RemoveBlocker { id: 5 },
             Command::RestoreTree { id: 6 },
             Command::Teleport { unit: 1, x: 2, y: 3 },
+            Command::JoinSpawnGroup { unit: 4 },
             Command::RollBounty { unit: 7 },
             Command::RandomBits,
         ];
