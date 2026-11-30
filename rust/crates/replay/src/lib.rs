@@ -1671,7 +1671,7 @@ impl Recording {
     }
 
     pub fn record_applied(&mut self, sim: &Sim, cmd: Command) {
-        if trace_on() && (420..=428).contains(&sim.ticks()) {
+        if trace_on() && (480..=488).contains(&sim.ticks()) {
             eprintln!("HOST_CMD {} {:016x} n={} ts={} {}", sim.ticks(), sim.state_hash(), sim.count(), sim.turn_step_of(139), cmd.encode());
         }
         self.note(sim.ticks(), cmd);
@@ -1968,18 +1968,18 @@ impl Replayer {
                         let _ = std::fs::write("/workspace/tmp/oscraft/beacon/state-replay-pretu.bin", sim.save_state());
                     }
                     let applied = cmd.apply(sim);
-                    if trace_on() && (420..=428).contains(&t) {
+                    if trace_on() && (480..=488).contains(&t) {
                         eprintln!("REPLAY_CMD {t} {:016x} n={} ts={} ok={} {}", sim.state_hash(), sim.count(), sim.turn_step_of(139), applied, cmd.encode());
                     }
                 }
             }
         }
-        if trace_on() && sim.ticks() == 427 {
+        if trace_on() && sim.ticks() == 487 {
             for i in 0..sim.count() {
                 eprintln!("UNIT_REPLAY {i} {:?} {:?} {:?} {:?}", sim.aggro_target(i), sim.strike_of(i), sim.chase_get(i), sim.attack_order_of(i));
             }
         }
-        if trace_on() && sim.ticks() == 427 && !std::path::Path::new("/workspace/tmp/oscraft/beacon/state-replay-pre312.bin").exists() {
+        if trace_on() && sim.ticks() == 487 && !std::path::Path::new("/workspace/tmp/oscraft/beacon/state-replay-pre312.bin").exists() {
             let _ = std::fs::write("/workspace/tmp/oscraft/beacon/state-replay-pre312.bin", sim.save_state());
         }
         let (paths, vision) = std::mem::replace(&mut self.cad, (true, true));
