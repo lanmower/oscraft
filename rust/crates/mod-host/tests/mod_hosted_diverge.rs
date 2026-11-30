@@ -28,7 +28,7 @@ fn mods(dir: &Path) -> Vec<(String, String)> {
 }
 
 #[test]
-fn first_divergence_between_the_mod_host_and_the_replay() {
+fn replay_ticks_for_comparison_with_the_mod_host() {
     let dir = pack_dir();
     let rules = std::fs::read_to_string(dir.join("attr_rules.txt")).expect("the pack rules file");
     let image = build_image(&dir).expect("build the duel image");
@@ -39,26 +39,19 @@ fn first_divergence_between_the_mod_host_and_the_replay() {
     for (player, x, y) in MOVES {
         assert!(host.record_command(Command::OrderAll { player, x: fixed::from_milli(x), y: fixed::from_milli(y) }));
     }
-    let mut host_hashes = Vec::new();
     for _ in 0..TICKS {
         host.advance().expect("advance");
-        host_hashes.push((host.sim().ticks(), host.sim().state_hash()));
     }
     let text = host.finish_recording().expect("the recording renders");
     let mut fresh = sim::load(&image, MAX_UNITS).expect("load the duel image");
     assert!(fresh.set_attr_rules_text(&rules));
     let rec = Recording::parse(&text).expect("parse the recording");
     let mut player = Replayer::new(rec, &fresh).expect("start the replay");
-    for (tick, want) in host_hashes {
+    for _ in 0..TICKS {
         if let Err(e) = player.step(&mut fresh) {
-            eprintln!("FIRST_DIVERGENCE tick {tick} replay step error {e:?}");
+            eprintln!("REPLAY_STEP_ERROR tick {} {e:?}", fresh.ticks());
             return;
         }
-        let got = fresh.state_hash();
-        if got != want {
-            eprintln!("FIRST_DIVERGENCE tick {tick} host {want:016x} replay {got:016x}");
-            return;
-        }
+        eprintln!("REPLAY_TICK {} {:016x}", fresh.ticks(), fresh.state_hash());
     }
-    eprintln!("NO_DIVERGENCE over {TICKS} ticks");
 }
