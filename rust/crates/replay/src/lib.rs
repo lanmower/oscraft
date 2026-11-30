@@ -1910,6 +1910,9 @@ impl Replayer {
             match cmd {
                 Command::Cadence { paths, vision } => self.cad = (*paths, *vision),
                 _ => {
+                    if trace_on() && t == 3 && matches!(cmd, Command::SetTurnRate { .. }) && !std::path::Path::new("/workspace/tmp/oscraft/beacon/state-replay-pretu.bin").exists() {
+                        let _ = std::fs::write("/workspace/tmp/oscraft/beacon/state-replay-pretu.bin", sim.save_state());
+                    }
                     let applied = cmd.apply(sim);
                     if trace_on() && t <= 4 {
                         eprintln!("REPLAY_CMD {t} {:016x} n={} ts={} ok={} {}", sim.state_hash(), sim.count(), sim.turn_step_of(139), applied, cmd.encode());

@@ -1543,6 +1543,9 @@ fn bind_unit_primitives<'gc>(ctx: Context<'gc>, game: Table<'gc>, sh: &Sh) {
         let unit = known_unit(&sh.sim, unit).map_err(|m| fail(c, m))?;
         if replay::trace_on() {
             eprintln!("PRE_TU tick {} hash {:016x} ts {}", sh.sim.ticks(), sh.sim.state_hash(), sh.sim.turn_step_of(unit));
+            if sh.sim.ticks() == 3 && !std::path::Path::new("/workspace/tmp/oscraft/beacon/state-host-pretu.bin").exists() {
+                let _ = std::fs::write("/workspace/tmp/oscraft/beacon/state-host-pretu.bin", sh.sim.save_state());
+            }
         }
         let set = sh.sim.set_turn_rate(unit, deg);
         record_sim(&mut sh, || replay::Command::SetTurnRate { unit, deg });
@@ -4539,6 +4542,9 @@ impl ModHost {
             }
             if replay::trace_on() {
                 eprintln!("HOST_TICK {} {:016x}", sh.sim.ticks(), sh.sim.state_hash());
+                if sh.sim.ticks() == 3 {
+                    let _ = std::fs::write("/workspace/tmp/oscraft/beacon/state-host-t3.bin", sh.sim.save_state());
+                }
             }
         }
         let tick = self.sh.borrow().sim.ticks();
