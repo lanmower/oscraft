@@ -1739,6 +1739,7 @@ fn bind<'gc>(ctx: Context<'gc>, env: Table<'gc>, sh: &Sh) {
         let mut sh = sh.borrow_mut();
         if let Some(index) = sh.sim.catalog().unit_index(&kind) {
             sh.sim.spawn(index as u32, x, y);
+            record_sim(&mut sh, || replay::Command::SpawnFor { player: 0, kind: index as u32, x, y });
         }
         Ok(CallbackReturn::Return)
     });
@@ -2457,6 +2458,7 @@ fn bind<'gc>(ctx: Context<'gc>, env: Table<'gc>, sh: &Sh) {
             fixed(a(c, &s, 5)?).map_err(|m| fail(c, m))?,
         );
         let image = sh.sim.spawn_image(caster, x, y, life, out, inc);
+        record_sim(&mut sh, || replay::Command::SpawnImage { caster, x, y, life, out, inc });
         s.replace(c, image.map_or(-1, |j| j as i64));
         Ok(CallbackReturn::Return)
     });

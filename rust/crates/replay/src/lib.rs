@@ -371,6 +371,7 @@ pub enum Command {
     SetItemCharges { unit: usize, slot: usize, count: u32 },
     ReplaceItem { unit: usize, slot: usize, item: usize, count: u32 },
     SetItemOwner { unit: usize, slot: usize, player: usize },
+    SpawnImage { caster: usize, x: i32, y: i32, life: i32, out: i32, inc: i32 },
 }
 
 fn num<T: FromStr>(it: &mut SplitWhitespace) -> Option<T> {
@@ -803,6 +804,7 @@ impl Command {
             Command::SetItemCharges { unit, slot, count } => sim.set_item_charges(*unit, *slot, *count).is_ok(),
             Command::ReplaceItem { unit, slot, item, count } => sim.replace_item(*unit, *slot, *item as u32 + 1, *count).is_ok(),
             Command::SetItemOwner { unit, slot, player } => sim.set_item_owner(*unit, *slot, *player).is_ok(),
+            Command::SpawnImage { caster, x, y, life, out, inc } => sim.spawn_image(*caster, *x, *y, *life, *out, *inc).is_some(),
         }
     }
 
@@ -1308,6 +1310,15 @@ impl Command {
                 put(&mut o, *player);
                 "io"
             }
+            Command::SpawnImage { caster, x, y, life, out, inc } => {
+                put(&mut o, *caster);
+                put(&mut o, *x);
+                put(&mut o, *y);
+                put(&mut o, *life);
+                put(&mut o, *out);
+                put(&mut o, *inc);
+                "si"
+            }
             Command::Respawn { unit, kind, player, x, y } => {
                 put(&mut o, unit);
                 put(&mut o, kind);
@@ -1423,6 +1434,7 @@ impl Command {
             "ic" => Command::SetItemCharges { unit: num(it)?, slot: num(it)?, count: num(it)? },
             "ri" => Command::ReplaceItem { unit: num(it)?, slot: num(it)?, item: num(it)?, count: num(it)? },
             "io" => Command::SetItemOwner { unit: num(it)?, slot: num(it)?, player: num(it)? },
+            "si" => Command::SpawnImage { caster: num(it)?, x: num(it)?, y: num(it)?, life: num(it)?, out: num(it)?, inc: num(it)? },
             "rn" => Command::Respawn { unit: num(it)?, kind: num(it)?, player: num(it)?, x: num(it)?, y: num(it)? },
             _ => return None,
         })
@@ -2070,6 +2082,7 @@ mod format_three_tests {
             Command::SetItemCharges { unit: 1, slot: 2, count: 3 },
             Command::ReplaceItem { unit: 1, slot: 2, item: 3, count: 4 },
             Command::SetItemOwner { unit: 1, slot: 2, player: 3 },
+            Command::SpawnImage { caster: 1, x: 2, y: 3, life: 4, out: 5, inc: 6 },
         ];
         for verdict in verdicts { out.push(Command::Trade { verdict }); }
         out
