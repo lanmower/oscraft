@@ -1618,7 +1618,7 @@ impl Recording {
 
     pub fn record_applied(&mut self, sim: &Sim, cmd: Command) {
         if trace_on() && sim.ticks() <= 4 {
-            eprintln!("HOST_CMD {} {:016x} n={} {}", sim.ticks(), sim.state_hash(), sim.count(), cmd.encode());
+            eprintln!("HOST_CMD {} {:016x} n={} ts={} {}", sim.ticks(), sim.state_hash(), sim.count(), sim.turn_step_of(139), cmd.encode());
         }
         self.note(sim.ticks(), cmd);
     }
@@ -1910,9 +1910,9 @@ impl Replayer {
             match cmd {
                 Command::Cadence { paths, vision } => self.cad = (*paths, *vision),
                 _ => {
-                    cmd.apply(sim);
+                    let applied = cmd.apply(sim);
                     if trace_on() && t <= 4 {
-                        eprintln!("REPLAY_CMD {t} {:016x} n={} {}", sim.state_hash(), sim.count(), cmd.encode());
+                        eprintln!("REPLAY_CMD {t} {:016x} n={} ts={} ok={} {}", sim.state_hash(), sim.count(), sim.turn_step_of(139), applied, cmd.encode());
                     }
                 }
             }
