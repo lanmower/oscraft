@@ -1,0 +1,246 @@
+#!/usr/bin/env node
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import http from "node:http";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { contentType } from "../dev/mime.mjs";
+import { sleep } from "../lib/sleep.mjs";
+
+const [siteArg, outArg] = process.argv.slice(2);
+if (!siteArg || !outArg) {
+  console.error("usage: controls-lag.mjs <site-dir> <out.json>");
+  process.exit(2);
+}
+const site = path.resolve(siteArg);
+const out = path.resolve(outArg);
+const TRIALS = Number(process.env.LAG_TRIALS ?? 12);
+const PACK = process.env.LAG_PACK ?? "scenarios/moba";
+const MOVED_CELLS = 0.05;
+const HOLD_MS = 1200;
+const SETTLE_MS = 900;
+const DEADLINE = { connect: 60000, call: 60000, world: 240000, live: 300000, trial: 20000 };
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+void root;
+
+function within(promise, ms, what) {
+  let timer;
+  const timeout = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(what + " exceeded " + ms + " ms")), ms); });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+function serve() {
+  const server = http.createServer((req, res) => {
+    const rel = decodeURIComponent((req.url ?? "/").split("?")[0]).replace(/^\/+/, "") || "index.html";
+    const file = path.join(site, rel);
+    if (file !== site && !file.startsWith(site + path.sep)) { res.writeHead(403).end(); return; }
+    fs.readFile(file, (err, body) => {
+      if (err) { res.writeHead(404).end(); return; }
+      res.writeHead(200, { "content-type": contentType(file), "cache-control": "no-store" });
+      res.end(body);
+    });
+  });
+  return new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(server)));
+}
+
+const PAD_SHIM = `(() => {
+  const pad = { id: "lag-pad", index: 0, connected: true, mapping: "standard",
+    axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+  window.__lagPad = pad;
+  navigator.getGamepads = () => [pad];
+})();`;
+
+async function connect(port, events) {
+  let pages = [];
+  for (let i = 0; i < 80 && pages.length === 0; i += 1) {
+    try {
+      const list = await fetch(`http://127.0.0.1:${port}/json/list`, { signal: AbortSignal.timeout(2000) });
+      pages = (await list.json()).filter((t) => t.type === "page");
+    } catch { await sleep(250); }
+  }
+  if (pages.length === 0) throw new Error("no chromium page target");
+  const ws = new WebSocket(pages[0].webSocketDebuggerUrl);
+  await within(new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = () => reject(new Error("CDP socket failed")); }), DEADLINE.connect, "the CDP socket");
+  let nextId = 0;
+  const pending = new Map();
+  ws.onmessage = (event) => {
+    const msg = JSON.parse(event.data);
+    if (msg.method === "Runtime.exceptionThrown") { events.push("exception " + (msg.params.exceptionDetails.exception?.description ?? "")); return; }
+    if (msg.method === "Runtime.consoleAPICalled" && msg.params.type === "error") { events.push("console.error " + msg.params.args.map((a) => a.value ?? a.description ?? "").join(" ").slice(0, 300)); return; }
+    const waiter = pending.get(msg.id);
+    if (!waiter) return;
+    pending.delete(msg.id);
+    if (msg.error) waiter.reject(new Error(msg.error.message)); else waiter.resolve(msg.result);
+  };
+  const send = (method, params = {}, ms = DEADLINE.call) => within(new Promise((resolve, reject) => {
+    const id = ++nextId;
+    pending.set(id, { resolve, reject });
+    ws.send(JSON.stringify({ id, method, params }));
+  }), ms, "CDP " + method);
+  const evaluate = async (expression, ms = DEADLINE.call) => {
+    const r = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, ms);
+    if (r.exceptionDetails) throw new Error((r.exceptionDetails.exception?.description ?? r.exceptionDetails.text) + " (" + expression.slice(0, 80) + ")");
+    return r.result.value;
+  };
+  return { send, evaluate, close: () => ws.close() };
+}
+
+async function waitFor(label, probe, ms) {
+  const until = Date.now() + ms;
+  for (;;) {
+    if (await probe()) return;
+    if (Date.now() > until) throw new Error("timed out waiting for " + label);
+    await sleep(250);
+  }
+}
+
+const BUTTON = (label) => `[...document.querySelectorAll("button.flow-action")].find((x) => x.textContent.trim() === ${JSON.stringify(label)})`;
+
+const READY = (label) => `(() => { const b = ${BUTTON(label)}; return !!b && !b.disabled; })()`;
+
+const CLICK = (label) => `(() => { const b = ${BUTTON(label)}; if (!b || b.disabled) return false; b.click(); return true; })()`;
+
+async function clickWhenEnabled(cdp, label, ms) {
+  await waitFor("the " + label + " button", () => cdp.evaluate(READY(label)).catch(() => false), ms);
+  await cdp.evaluate(CLICK(label));
+  return label;
+}
+
+const DRIVE_INPUT = `(() => {
+  window.__lag = { hero: null, frames: [], inputs: [] };
+  const hero = (window.__ciUnits?.() ?? []).find((u) => u.player === 0 && window.__ciIsHero(u.id));
+  window.__lag.hero = hero ? hero.id : null;
+  const sample = () => {
+    const u = (window.__ciUnits?.() ?? []).find((x) => x.id === window.__lag.hero);
+    if (u) window.__lag.frames.push({ t: performance.now(), x: u.x, z: u.z });
+    requestAnimationFrame(sample);
+  };
+  requestAnimationFrame(sample);
+  window.addEventListener("keydown", (e) => { if (e.key.startsWith("Arrow")) window.__lag.inputs.push({ t: performance.now(), key: e.key }); }, true);
+  return window.__lag.hero;
+})()`;
+
+function firstMotion(frames, startT, start) {
+  for (const f of frames) {
+    if (f.t < startT) continue;
+    if (Math.hypot(f.x - start.x, f.z - start.z) > MOVED_CELLS) return f.t;
+  }
+  return null;
+}
+
+function stats(values) {
+  const v = values.filter((x) => x !== null).sort((a, b) => a - b);
+  if (v.length === 0) return { n: 0 };
+  const pick = (p) => v[Math.min(v.length - 1, Math.floor(p * (v.length - 1) + 0.5))];
+  return { n: v.length, mean: v.reduce((s, x) => s + x, 0) / v.length, p50: pick(0.5), p90: pick(0.9), max: v[v.length - 1], min: v[0] };
+}
+
+const events = [];
+let server = null;
+let child = null;
+let cdp = null;
+let profile = null;
+let cleaned = false;
+function cleanup() {
+  if (cleaned) return;
+  cleaned = true;
+  try { cdp?.close(); } catch {}
+  if (child) { try { process.kill(-child.pid, "SIGKILL"); } catch {} }
+  try { server?.close(); } catch {}
+  if (profile) { try { fs.rmSync(profile, { recursive: true, force: true }); } catch {} }
+}
+for (const signal of ["SIGTERM", "SIGINT", "SIGHUP"]) process.on(signal, () => { cleanup(); process.exit(143); });
+process.on("exit", cleanup);
+
+let exitCode = 1;
+try {
+  server = await serve();
+  const port = 9500 + Math.floor(Math.random() * 1000);
+  profile = fs.mkdtempSync(path.join(os.tmpdir(), "oscraft-lag-"));
+  const chromium = process.env.CHROMIUM_PATH ?? "/usr/bin/chromium";
+  child = spawn(chromium, [
+    "--user-data-dir=" + profile, "--remote-debugging-port=" + port, "--remote-debugging-address=127.0.0.1",
+    "--no-first-run", "--no-default-browser-check", "--no-sandbox", "--disable-dev-shm-usage",
+    "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist",
+    ...(process.env.CHROMIUM_EXTRA_FLAGS ?? "").split(" ").filter(Boolean),
+    "about:blank",
+  ], { stdio: "ignore", detached: true });
+  cdp = await connect(port, events);
+  await cdp.send("Page.enable");
+  await cdp.send("Runtime.enable");
+  await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: PAD_SHIM });
+  await cdp.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
+  const url = "http://127.0.0.1:" + server.address().port + "/js/client/play.html?" + new URLSearchParams({ ci: 1, host: 1, ns: "lag", pack: PACK }) + "#match-lag";
+  await cdp.send("Page.navigate", { url });
+  await waitFor("the world", () => cdp.evaluate("document.body.dataset.worldBuilt === '1' && typeof window.oscraft?.lobby === 'function'").catch(() => false), DEADLINE.world);
+  const steps = {};
+  steps.mode = await cdp.evaluate("window.oscraft.lobby('mode', { code: 'ap' })");
+  steps.claim = await cdp.evaluate("window.oscraft.lobby('claim', { slot: 0 })");
+  await waitFor("the hero list", () => cdp.evaluate("[...document.querySelectorAll('.flow-hero')].some((e) => e.dataset.acro === 'PUD')").catch(() => false), 60000);
+  await cdp.evaluate("[...document.querySelectorAll('.flow-hero')].find((e) => e.dataset.acro === 'PUD').click(); true");
+  await waitFor("the podium", () => cdp.evaluate("document.getElementById('gui-flow')?.dataset.stage === 'podium'").catch(() => false), 60000);
+  steps.fill = await clickWhenEnabled(cdp, "Fill with bots", 60000);
+  steps.ready = await clickWhenEnabled(cdp, "Ready", 60000);
+  steps.start = await clickWhenEnabled(cdp, "Start match", 120000);
+  await waitFor("the live phase", () => cdp.evaluate("document.body.dataset.phase === 'live'").catch(() => false), DEADLINE.live);
+  steps.phase = await cdp.evaluate("document.body.dataset.phase");
+  steps.lock = await cdp.evaluate("(() => { const b = document.getElementById('hero-lock'); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); return document.getElementById('hero-lock')?.getAttribute('aria-pressed') ?? null; })()");
+  if (steps.lock !== "true") throw new Error("the hero view lock did not engage: aria-pressed is " + steps.lock);
+  const heroId = await cdp.evaluate(DRIVE_INPUT);
+  if (heroId === null || heroId === undefined) throw new Error("no local hero in the live match");
+  await sleep(1500);
+
+  const readLog = () => cdp.evaluate("JSON.stringify(window.__lag)").then(JSON.parse);
+  const heroAt = async () => cdp.evaluate("(() => { const u = window.__ciUnits().find((x) => x.id === window.__lag.hero); return u ? { x: u.x, z: u.z } : null; })()");
+
+  const arrowTrials = [];
+  for (let i = 0; i < TRIALS; i += 1) {
+    const key = i % 2 === 0 ? "ArrowRight" : "ArrowLeft";
+    const start = await heroAt();
+    const before = (await readLog()).frames.length;
+    const inputAt = await cdp.evaluate("performance.now()");
+    await cdp.send("Input.dispatchKeyEvent", { type: "keyDown", key, code: key, windowsVirtualKeyCode: key === "ArrowRight" ? 39 : 37 });
+    await sleep(HOLD_MS);
+    await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", key, code: key, windowsVirtualKeyCode: key === "ArrowRight" ? 39 : 37 });
+    await sleep(SETTLE_MS);
+    const log = await readLog();
+    const lagMs = firstMotion(log.frames.slice(before), inputAt, start);
+    const pressed = log.inputs.filter((e) => e.key === key && e.t >= inputAt - 1);
+    arrowTrials.push({ key, inputAt, eventAt: pressed.length ? pressed[pressed.length - 1].t : null, motionAt: lagMs, lagMs: lagMs === null ? null : lagMs - inputAt });
+  }
+
+  const stickTrials = [];
+  for (let i = 0; i < TRIALS; i += 1) {
+    const x = i % 2 === 0 ? 1 : -1;
+    const start = await heroAt();
+    const before = (await readLog()).frames.length;
+    const inputAt = await cdp.evaluate("(() => { window.__lagPad.axes[0] = " + x + "; window.__lagPad.axes[1] = 0; return performance.now(); })()");
+    await sleep(HOLD_MS);
+    await cdp.evaluate("(() => { window.__lagPad.axes[0] = 0; return true; })()");
+    await sleep(SETTLE_MS);
+    const log = await readLog();
+    const motionAt = firstMotion(log.frames.slice(before), inputAt, start);
+    stickTrials.push({ x, inputAt, motionAt, lagMs: motionAt === null ? null : motionAt - inputAt });
+  }
+
+  const arrowLag = arrowTrials.map((t) => t.lagMs);
+  const stickLag = stickTrials.map((t) => t.lagMs);
+  const result = {
+    pack: PACK, trials: TRIALS, steps, heroId,
+    arrow: { stats: stats(arrowLag), moved: arrowLag.filter((x) => x !== null).length, samples: arrowTrials },
+    stick: { stats: stats(stickLag), moved: stickLag.filter((x) => x !== null).length, samples: stickTrials },
+    events: events.slice(0, 40),
+  };
+  fs.mkdirSync(path.dirname(out), { recursive: true });
+  fs.writeFileSync(out, JSON.stringify(result, null, 2) + "\n");
+  console.log(JSON.stringify({ arrow: result.arrow.stats, arrowMoved: result.arrow.moved, stick: result.stick.stats, stickMoved: result.stick.moved }));
+  exitCode = 0;
+} catch (err) {
+  console.error("controls-lag: " + err.message);
+  console.error(events.slice(0, 20).join("\n"));
+} finally {
+  cleanup();
+  process.exit(exitCode);
+}

@@ -24,9 +24,15 @@ Date: 2026-11-30. Scope: movement, aim and cast paths, the baseline for twin-sti
 - Target choice: scenarios/moba/targeting.lua best_in_reach ranks reach candidates by class_order (with the aggro target and a class override), then nearest distance, then lowest id. It is deterministic. It has no random input, and no threat metric beyond the class order and aggro.
 - Gap: the point-target and item-target one-hand paths have no witness of their own. Auto-attack acquisition outside an active cast is not witnessed as nearest-or-threat.
 
-## Baseline measurements
+## Baseline measurements (step 2, 2026-11-30)
 
-- The "rank 8 hero view lock measurements" named in the owner's item do not exist in this repo or in /workspace/tmp/oscraft/survey. No input-to-motion lag figure has been recorded. The baseline will be measured as part of the browser step below.
+- The "rank 8 hero view lock measurements" named in the owner's item do not exist in this repo or in /workspace/tmp/oscraft/survey. This probe is the baseline.
+- Probe: scripts/witness/controls-lag.mjs (live moba match, swiftshader, hero view lock engaged via #hero-lock aria-pressed, keyboard arrows through Input.dispatchKeyEvent, stick through a shimmed navigator.getGamepads). Lag = first animation frame where the local hero's position changes by more than 0.05 cells, minus the input time on the page clock. Run: /workspace/tmp/oscraft/controls/lag-run.txt; result JSON copied to docs/evidence/controls-lag-baseline.json.
+- Twelve trials each, alternating direction:
+  - arrow keys: p50 6.9 ms, p90 52.2 ms, mean 185.9 ms, min 5.2 ms, max 2076 ms (one stall); 12 of 12 moved.
+  - stick: p50 48.1 ms, p90 55.7 ms, mean 30.1 ms, min 5.2 ms, max 55.9 ms; 12 of 12 moved.
+- Floor: TICKS_PER_SECOND is 16 (scenarios/moba/attack_spells.lua and others), so a sim step is 62.5 ms. The hero moves only on a sim step, so an order lands in the next step, up to 62.5 ms later. A p90 under 50 ms cannot come from sim-side tuning alone. It needs the local hero drawn ahead of the sim (presentation prediction), which is a decision for the owner.
+- Also: the first attempt measured nothing (1 of 12 arrow, 0 of 12 stick moved) because driveLockedHero runs only while the hero view lock is engaged. The probe now engages the lock first.
 
 ## Plan (windows, each under 7 minutes, each pushed when green)
 
