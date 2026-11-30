@@ -4976,6 +4976,7 @@ impl ModHost {
                 let more = {
                     let mut guard = self.sh.borrow_mut();
                     guard.sim.apply_verdict(&verdict);
+                    record_sim(&mut guard, || replay::Command::Trade { verdict });
                     guard.sim.drain_requests()
                 };
                 self.settle(more);
