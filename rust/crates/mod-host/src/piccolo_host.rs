@@ -767,9 +767,6 @@ macro_rules! native {
         $(#[allow(unused_variables)] let $cap = $cap.clone();)*
         #[allow(unused_mut, unused_variables)]
         let callback = Callback::from_fn(&$ctx, move |$c, _, mut $s| {
-            if replay::trace_on() {
-                eprintln!("NATIVE {}", $name);
-            }
             guard_native($c, || $body)
         });
         $table.put($ctx, $name, callback);
@@ -1546,12 +1543,6 @@ fn bind_unit_primitives<'gc>(ctx: Context<'gc>, game: Table<'gc>, sh: &Sh) {
         let deg = i32::try_from(deg).map_err(|_| fail(c, format!("invalid_turn_rate: {deg}")))?;
         let mut sh = sh.borrow_mut();
         let unit = known_unit(&sh.sim, unit).map_err(|m| fail(c, m))?;
-        if replay::trace_on() {
-            eprintln!("PRE_TU tick {} hash {:016x} ts {}", sh.sim.ticks(), sh.sim.state_hash(), sh.sim.turn_step_of(unit));
-            if sh.sim.ticks() == 3 && !std::path::Path::new("/workspace/tmp/oscraft/beacon/state-host-pretu.bin").exists() {
-                let _ = std::fs::write("/workspace/tmp/oscraft/beacon/state-host-pretu.bin", sh.sim.save_state());
-            }
-        }
         let set = sh.sim.set_turn_rate(unit, deg);
         record_sim(&mut sh, || replay::Command::SetTurnRate { unit, deg });
         s.replace(c, set);
@@ -4551,13 +4542,6 @@ impl ModHost {
     }
 
     pub fn advance(&mut self) -> Result<(), String> {
-        if replay::trace_on() && self.sh.borrow().sim.ticks() == 487 {
-            let _ = std::fs::write("/workspace/tmp/oscraft/beacon/state-host-pre312.bin", self.sh.borrow().sim.save_state());
-            let sim = self.sh.borrow();
-            for i in 0..sim.sim.count() {
-                eprintln!("UNIT_HOST {i} {:?} {:?} {:?} {:?}", sim.sim.aggro_target(i), sim.sim.strike_of(i), sim.sim.chase_get(i), sim.sim.attack_order_of(i));
-            }
-        }
         {
             let mut guard = self.sh.borrow_mut();
             let sh = &mut *guard;
@@ -4565,12 +4549,6 @@ impl ModHost {
             match sh.recorder.as_mut() {
                 Some(recorder) => recorder.tick(&mut sh.sim, true, true),
                 None => sh.sim.tick(),
-            }
-            if replay::trace_on() {
-                eprintln!("HOST_TICK {} {:016x}", sh.sim.ticks(), sh.sim.state_hash());
-                if sh.sim.ticks() == 311 {
-                    let _ = std::fs::write("/workspace/tmp/oscraft/beacon/state-host-t311.bin", sh.sim.save_state());
-                }
             }
         }
         let tick = self.sh.borrow().sim.ticks();
@@ -4875,9 +4853,6 @@ impl ModHost {
     }
 
     fn apply_one(&mut self, cmd: Cmd) {
-        if replay::trace_on() {
-            eprintln!("CMD tick {} {:?}", self.sh.borrow().sim.ticks(), cmd);
-        }
         if let Cmd::UseItemOn { unit, slot, prop, target } = cmd {
             self.item_used_on(unit, slot, prop, target);
             return;

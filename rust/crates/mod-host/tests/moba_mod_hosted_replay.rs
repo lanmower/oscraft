@@ -1,7 +1,8 @@
 use std::path::{Path, PathBuf};
 
 use mod_host::{build_image, ModHost, ModRuntime};
-use replay::{Recording, Replayer};
+use replay::{Command, Recording, Replayer};
+use sim::fixed;
 
 const IMAGE: &str = "moba.osdt";
 const MAX_UNITS: usize = 1024;
@@ -26,7 +27,7 @@ fn collect(dir: &Path, rel: &str, out: &mut Vec<(String, String)>) {
 }
 
 #[test]
-fn moba_mods_replay_to_the_mod_hosted_hashes() {
+fn moba_mods_replay_to_the_mod_hosted_checkpoints() {
     let dir = pack_dir();
     let rules = std::fs::read_to_string(dir.join("attr_rules.txt")).expect("the pack rules file");
     let image = build_image(&dir).expect("build the moba image");
@@ -36,43 +37,21 @@ fn moba_mods_replay_to_the_mod_hosted_hashes() {
     let mut mods = Vec::new();
     collect(&dir, "", &mut mods);
     mods.sort();
-    if let Err(e) = host.load_mods(&mods) {
-        eprintln!("CONFIG_LOAD_ERROR {e}");
-        return;
-    }
-    eprintln!("CONFIG moba");
+    host.load_mods(&mods).expect("load the moba mods");
     for _ in 0..TICKS {
-        host.advance().expect("advance");
+        host.advance().expect("advance the mod-hosted moba run");
     }
-    let (text, unmapped) = host.take_recording();
-    let mut names = unmapped;
-    names.sort();
-    names.dedup();
-    eprintln!("UNMAPPED {}", names.join(" "));
+    let text = host.finish_recording().expect("every command the mods applied has a replay form");
+    if let Ok(path) = std::env::var("OSCRAFT_RECORD_MOBA") {
+        std::fs::write(&path, &text).expect("write the moba recording");
+    }
     let mut fresh = sim::load(&image, MAX_UNITS).expect("load the moba image");
     assert!(fresh.set_attr_rules_text(&rules), "the pack rules are accepted");
-    let rec = match Recording::parse(&text) {
-        Ok(r) => r,
-        Err(e) => {
-            eprintln!("PARSE_ERROR {e:?}");
-            return;
-        }
-    };
-    let mut player = match Replayer::new(rec, &fresh) {
-        Ok(p) => p,
-        Err(e) => {
-            eprintln!("REPLAYER_ERROR {e:?}");
-            return;
-        }
-    };
+    let rec = Recording::parse(&text).expect("parse the moba recording");
+    let mut player = Replayer::new(rec, &fresh).expect("start the moba replay");
     for _ in 0..TICKS {
-        if let Err(e) = player.step(&mut fresh) {
-            eprintln!("REPLAY_STEP_ERROR tick {} {e:?}", fresh.ticks());
-            return;
-        }
-        if fresh.ticks() == 311 {
-            let _ = std::fs::write("/workspace/tmp/oscraft/beacon/state-replay-t311.bin", fresh.save_state());
-        }
-        eprintln!("REPLAY_TICK {} {:016x}", fresh.ticks(), fresh.state_hash());
+        player.step(&mut fresh).expect("replay a moba tick without the mods");
     }
+    assert_eq!(player.end_hash(), Some(fresh.state_hash()), "the moba replay ends at the mod-hosted run's last checkpoint");
+    let _ = (Command::Cadence { paths: true, vision: true }, fixed::from_milli(0));
 }
