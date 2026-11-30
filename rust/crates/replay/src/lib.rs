@@ -1605,6 +1605,9 @@ impl Recording {
     }
 
     pub fn record_applied(&mut self, sim: &Sim, cmd: Command) {
+        if trace_on() && sim.ticks() <= 4 {
+            eprintln!("HOST_CMD {} {:016x} {}", sim.ticks(), sim.state_hash(), cmd.encode());
+        }
         self.note(sim.ticks(), cmd);
     }
 
@@ -1895,10 +1898,10 @@ impl Replayer {
             match cmd {
                 Command::Cadence { paths, vision } => self.cad = (*paths, *vision),
                 _ => {
-                    if trace_on() {
-                        eprintln!("REPLAYED tick {t} {}", cmd.encode());
-                    }
                     cmd.apply(sim);
+                    if trace_on() && t <= 4 {
+                        eprintln!("REPLAY_CMD {t} {:016x} {}", sim.state_hash(), cmd.encode());
+                    }
                 }
             }
         }
