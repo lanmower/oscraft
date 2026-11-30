@@ -766,7 +766,12 @@ macro_rules! native {
     ($ctx:ident, $table:ident, $name:literal, [$($cap:ident),*], |$c:ident, $s:ident| $body:block) => {{
         $(#[allow(unused_variables)] let $cap = $cap.clone();)*
         #[allow(unused_mut, unused_variables)]
-        let callback = Callback::from_fn(&$ctx, move |$c, _, mut $s| guard_native($c, || $body));
+        let callback = Callback::from_fn(&$ctx, move |$c, _, mut $s| {
+            if replay::trace_on() {
+                eprintln!("NATIVE {}", $name);
+            }
+            guard_native($c, || $body)
+        });
         $table.put($ctx, $name, callback);
     }};
 }
