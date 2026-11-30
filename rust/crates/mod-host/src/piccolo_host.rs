@@ -1754,6 +1754,7 @@ fn bind<'gc>(ctx: Context<'gc>, env: Table<'gc>, sh: &Sh) {
         let mut sh = sh.borrow_mut();
         let u = live_unit(&sh.sim, i).map_err(|m| fail(c, m))?;
         sh.sim.order(u, x, y);
+        record_sim(&mut sh, || replay::Command::Order { unit: u, x, y });
         Ok(CallbackReturn::Return)
     });
     native!(ctx, env, "unit_position", [sh], |c, s| {
