@@ -10,6 +10,10 @@ pub mod duel;
 
 const TICKS_PER_SECOND: u32 = 16;
 
+pub fn trace_on() -> bool {
+    std::env::var_os("OSCRAFT_TRACE").is_some()
+}
+
 pub const SNAP_EVERY: u32 = 64;
 pub const MAX_SPEED: u32 = 64;
 
@@ -1260,6 +1264,9 @@ impl Recording {
     }
 
     fn note(&mut self, tick: u32, cmd: Command) {
+        if trace_on() {
+            eprintln!("RECORDED tick {tick} {}", cmd.encode());
+        }
         let line = format!("{tick} {}", cmd.encode());
         if self.cmds.len() >= MAX_KEPT {
             self.mark_incomplete(tick);
@@ -1566,6 +1573,9 @@ impl Replayer {
             match cmd {
                 Command::Cadence { paths, vision } => self.cad = (*paths, *vision),
                 _ => {
+                    if trace_on() {
+                        eprintln!("REPLAYED tick {t} {}", cmd.encode());
+                    }
                     cmd.apply(sim);
                 }
             }

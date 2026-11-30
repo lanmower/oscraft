@@ -4458,6 +4458,14 @@ impl ModHost {
         self.sh.borrow().unmapped.clone()
     }
 
+    pub fn take_recording(&mut self) -> (String, Vec<String>) {
+        let mut guard = self.sh.borrow_mut();
+        let sh = &mut *guard;
+        let unmapped = sh.unmapped.clone();
+        let text = sh.recorder.as_mut().map(|r| r.render(&sh.sim)).unwrap_or_default();
+        (text, unmapped)
+    }
+
     pub fn finish_recording(&mut self) -> Result<String, String> {
         let mut guard = self.sh.borrow_mut();
         let sh = &mut *guard;
@@ -4479,6 +4487,9 @@ impl ModHost {
             match sh.recorder.as_mut() {
                 Some(recorder) => recorder.tick(&mut sh.sim, true, true),
                 None => sh.sim.tick(),
+            }
+            if replay::trace_on() {
+                eprintln!("HOST_TICK {} {:016x}", sh.sim.ticks(), sh.sim.state_hash());
             }
         }
         let tick = self.sh.borrow().sim.ticks();
@@ -4782,6 +4793,9 @@ impl ModHost {
     }
 
     fn apply_one(&mut self, cmd: Cmd) {
+        if replay::trace_on() {
+            eprintln!("CMD tick {} {:?}", self.sh.borrow().sim.ticks(), cmd);
+        }
         if let Cmd::UseItemOn { unit, slot, prop, target } = cmd {
             self.item_used_on(unit, slot, prop, target);
             return;
