@@ -4538,6 +4538,10 @@ impl ModHost {
     pub fn advance(&mut self) -> Result<(), String> {
         if replay::trace_on() && self.sh.borrow().sim.ticks() == 311 {
             let _ = std::fs::write("/workspace/tmp/oscraft/beacon/state-host-pre312.bin", self.sh.borrow().sim.save_state());
+            let sim = self.sh.borrow();
+            for i in 0..sim.sim.count() {
+                eprintln!("UNIT_HOST {i} {:?} {:?} {:?} {:?}", sim.sim.aggro_target(i), sim.sim.strike_of(i), sim.sim.chase_get(i), sim.sim.attack_order_of(i));
+            }
         }
         {
             let mut guard = self.sh.borrow_mut();

@@ -1937,6 +1937,11 @@ impl Replayer {
                 }
             }
         }
+        if trace_on() && sim.ticks() == 311 {
+            for i in 0..sim.count() {
+                eprintln!("UNIT_REPLAY {i} {:?} {:?} {:?} {:?}", sim.aggro_target(i), sim.strike_of(i), sim.chase_get(i), sim.attack_order_of(i));
+            }
+        }
         if trace_on() && sim.ticks() == 311 && !std::path::Path::new("/workspace/tmp/oscraft/beacon/state-replay-pre312.bin").exists() {
             let _ = std::fs::write("/workspace/tmp/oscraft/beacon/state-replay-pre312.bin", sim.save_state());
         }
