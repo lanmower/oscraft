@@ -351,6 +351,18 @@ pub enum Command {
     SetMoveTreeRule { half: i32, ticks: u32 },
     SetTreeGuard { radius: i32 },
     SetCounter { unit: usize, name: String, value: i64 },
+    SetStatusFlags { kind: usize, bits: i32 },
+    SetStatBounds { code: usize, lo: i32, hi: i32 },
+    SetFlying { unit: usize, on: bool },
+    SetHoldFire { unit: usize, on: bool },
+    SetBasePeriod { unit: usize, ticks: i32 },
+    SetTurnRate { unit: usize, deg: i32 },
+    SetStrikeOnMove { unit: usize, on: bool },
+    SetAggro { unit: usize, target: usize, hold: u32 },
+    SetSkillRank { unit: usize, slot: usize, rank: u8 },
+    SetAbilityCooldown { unit: usize, slot: usize, ticks: i32 },
+    SetSpellBlock { unit: usize, ticks: u32 },
+    SetUpgradeBit { unit: usize, bit: u32, on: bool },
 }
 
 fn num<T: FromStr>(it: &mut SplitWhitespace) -> Option<T> {
@@ -751,6 +763,30 @@ impl Command {
                 sim.set_counter(*unit, name, *value);
                 true
             }
+            Command::SetStatusFlags { kind, bits } => sim.set_status_flags(*kind, *bits),
+            Command::SetStatBounds { code, lo, hi } => sim.set_stat_bounds(*code, *lo, *hi),
+            Command::SetFlying { unit, on } => {
+                sim.set_flying(*unit, *on);
+                true
+            }
+            Command::SetHoldFire { unit, on } => sim.set_hold_fire(*unit, *on),
+            Command::SetBasePeriod { unit, ticks } => sim.set_base_period(*unit, *ticks),
+            Command::SetTurnRate { unit, deg } => sim.set_turn_rate(*unit, *deg),
+            Command::SetStrikeOnMove { unit, on } => sim.set_strike_on_move(*unit, *on),
+            Command::SetAggro { unit, target, hold } => {
+                sim.set_aggro(*unit, *target, *hold);
+                true
+            }
+            Command::SetSkillRank { unit, slot, rank } => sim.set_skill_rank(*unit, *slot, *rank).is_some(),
+            Command::SetAbilityCooldown { unit, slot, ticks } => {
+                sim.set_ability_cooldown(*unit, *slot, *ticks);
+                true
+            }
+            Command::SetSpellBlock { unit, ticks } => {
+                sim.set_spell_block(*unit, *ticks);
+                true
+            }
+            Command::SetUpgradeBit { unit, bit, on } => sim.set_upgrade_bit(*unit, *bit, *on).is_ok(),
         }
     }
 
@@ -1144,6 +1180,71 @@ impl Command {
                 put(&mut o, *value);
                 "sn"
             }
+            Command::SetStatusFlags { kind, bits } => {
+                put(&mut o, *kind);
+                put(&mut o, *bits);
+                "sg"
+            }
+            Command::SetStatBounds { code, lo, hi } => {
+                put(&mut o, *code);
+                put(&mut o, *lo);
+                put(&mut o, *hi);
+                "sw"
+            }
+            Command::SetFlying { unit, on } => {
+                put(&mut o, *unit);
+                put(&mut o, u8::from(*on));
+                "fy"
+            }
+            Command::SetHoldFire { unit, on } => {
+                put(&mut o, *unit);
+                put(&mut o, u8::from(*on));
+                "hf"
+            }
+            Command::SetBasePeriod { unit, ticks } => {
+                put(&mut o, *unit);
+                put(&mut o, *ticks);
+                "bp"
+            }
+            Command::SetTurnRate { unit, deg } => {
+                put(&mut o, *unit);
+                put(&mut o, *deg);
+                "tu"
+            }
+            Command::SetStrikeOnMove { unit, on } => {
+                put(&mut o, *unit);
+                put(&mut o, u8::from(*on));
+                "sm"
+            }
+            Command::SetAggro { unit, target, hold } => {
+                put(&mut o, *unit);
+                put(&mut o, *target);
+                put(&mut o, *hold);
+                "gg"
+            }
+            Command::SetSkillRank { unit, slot, rank } => {
+                put(&mut o, *unit);
+                put(&mut o, *slot);
+                put(&mut o, *rank);
+                "kr"
+            }
+            Command::SetAbilityCooldown { unit, slot, ticks } => {
+                put(&mut o, *unit);
+                put(&mut o, *slot);
+                put(&mut o, *ticks);
+                "ac"
+            }
+            Command::SetSpellBlock { unit, ticks } => {
+                put(&mut o, *unit);
+                put(&mut o, *ticks);
+                "sl"
+            }
+            Command::SetUpgradeBit { unit, bit, on } => {
+                put(&mut o, *unit);
+                put(&mut o, *bit);
+                put(&mut o, u8::from(*on));
+                "ub"
+            }
             Command::Respawn { unit, kind, player, x, y } => {
                 put(&mut o, unit);
                 put(&mut o, kind);
@@ -1239,6 +1340,18 @@ impl Command {
             "tm" => Command::SetMoveTreeRule { half: num(it)?, ticks: num(it)? },
             "tg" => Command::SetTreeGuard { radius: num(it)? },
             "sn" => Command::SetCounter { unit: num(it)?, name: text(it)?, value: num(it)? },
+            "sg" => Command::SetStatusFlags { kind: num(it)?, bits: num(it)? },
+            "sw" => Command::SetStatBounds { code: num(it)?, lo: num(it)?, hi: num(it)? },
+            "fy" => Command::SetFlying { unit: num(it)?, on: num::<u8>(it)? != 0 },
+            "hf" => Command::SetHoldFire { unit: num(it)?, on: num::<u8>(it)? != 0 },
+            "bp" => Command::SetBasePeriod { unit: num(it)?, ticks: num(it)? },
+            "tu" => Command::SetTurnRate { unit: num(it)?, deg: num(it)? },
+            "sm" => Command::SetStrikeOnMove { unit: num(it)?, on: num::<u8>(it)? != 0 },
+            "gg" => Command::SetAggro { unit: num(it)?, target: num(it)?, hold: num(it)? },
+            "kr" => Command::SetSkillRank { unit: num(it)?, slot: num(it)?, rank: num(it)? },
+            "ac" => Command::SetAbilityCooldown { unit: num(it)?, slot: num(it)?, ticks: num(it)? },
+            "sl" => Command::SetSpellBlock { unit: num(it)?, ticks: num(it)? },
+            "ub" => Command::SetUpgradeBit { unit: num(it)?, bit: num(it)?, on: num::<u8>(it)? != 0 },
             "rn" => Command::Respawn { unit: num(it)?, kind: num(it)?, player: num(it)?, x: num(it)?, y: num(it)? },
             _ => return None,
         })
@@ -1863,6 +1976,18 @@ mod format_three_tests {
             Command::SetMoveTreeRule { half: 7, ticks: 8 },
             Command::SetTreeGuard { radius: 9 },
             Command::SetCounter { unit: 1, name: "probe".to_string(), value: -2 },
+            Command::SetStatusFlags { kind: 1, bits: 2 },
+            Command::SetStatBounds { code: 1, lo: 2, hi: 3 },
+            Command::SetFlying { unit: 1, on: true },
+            Command::SetHoldFire { unit: 1, on: false },
+            Command::SetBasePeriod { unit: 1, ticks: 2 },
+            Command::SetTurnRate { unit: 1, deg: 2 },
+            Command::SetStrikeOnMove { unit: 1, on: true },
+            Command::SetAggro { unit: 1, target: 2, hold: 3 },
+            Command::SetSkillRank { unit: 1, slot: 2, rank: 3 },
+            Command::SetAbilityCooldown { unit: 1, slot: 2, ticks: 3 },
+            Command::SetSpellBlock { unit: 1, ticks: 2 },
+            Command::SetUpgradeBit { unit: 1, bit: 2, on: true },
         ];
         for verdict in verdicts { out.push(Command::Trade { verdict }); }
         out

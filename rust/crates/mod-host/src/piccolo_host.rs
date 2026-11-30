@@ -1269,6 +1269,7 @@ fn bind_unit_primitives<'gc>(ctx: Context<'gc>, game: Table<'gc>, sh: &Sh) {
         let u = known_unit(&sh.sim, unit).map_err(|m| fail(c, m))?;
         let ticks = u32::try_from(ticks).map_err(|_| fail(c, "invalid_ticks: must not be negative".into()))?;
         sh.sim.set_spell_block(u, ticks);
+        record_sim(&mut sh, || replay::Command::SetSpellBlock { unit: u, ticks });
         Ok(CallbackReturn::Return)
     });
     native!(ctx, game, "spell_block_left", [sh], |c, s| {
@@ -1351,6 +1352,7 @@ fn bind_unit_primitives<'gc>(ctx: Context<'gc>, game: Table<'gc>, sh: &Sh) {
         let u = known_unit(&sh.sim, i).map_err(|m| fail(c, m))?;
         let bit = u32::try_from(bit).map_err(|_| fail(c, format!("invalid_bit: {bit}")))?;
         let took = sh.sim.set_upgrade_bit(u, bit, on).is_ok();
+        record_sim(&mut sh, || replay::Command::SetUpgradeBit { unit: u, bit, on });
         s.replace(c, took);
         Ok(CallbackReturn::Return)
     });
@@ -1496,7 +1498,9 @@ fn bind_unit_primitives<'gc>(ctx: Context<'gc>, game: Table<'gc>, sh: &Sh) {
         let u = known_unit(&sh.sim, i).map_err(|m| fail(c, m))?;
         let slot = slot_of(slot, ABILITY_SLOTS).map_err(|m| fail(c, m))?;
         let rank = u8::try_from(rank).map_err(|_| fail(c, format!("invalid_rank: {rank} is outside 0..=255")))?;
-        match sh.sim.set_skill_rank(u, slot, rank) {
+        let held = sh.sim.set_skill_rank(u, slot, rank);
+        record_sim(&mut sh, || replay::Command::SetSkillRank { unit: u, slot, rank });
+        match held {
             Some(held) => s.replace(c, i64::from(held)),
             None => s.replace(c, ()),
         }
@@ -1537,7 +1541,9 @@ fn bind_unit_primitives<'gc>(ctx: Context<'gc>, game: Table<'gc>, sh: &Sh) {
         let deg = i32::try_from(deg).map_err(|_| fail(c, format!("invalid_turn_rate: {deg}")))?;
         let mut sh = sh.borrow_mut();
         let unit = known_unit(&sh.sim, unit).map_err(|m| fail(c, m))?;
-        s.replace(c, sh.sim.set_turn_rate(unit, deg));
+        let set = sh.sim.set_turn_rate(unit, deg);
+        record_sim(&mut sh, || replay::Command::SetTurnRate { unit, deg });
+        s.replace(c, set);
         Ok(CallbackReturn::Return)
     });
     native!(ctx, game, "set_hold_fire", [sh], |c, s| {
@@ -1545,7 +1551,9 @@ fn bind_unit_primitives<'gc>(ctx: Context<'gc>, game: Table<'gc>, sh: &Sh) {
         let on = s.get(1).to_bool();
         let mut sh = sh.borrow_mut();
         let unit = known_unit(&sh.sim, unit).map_err(|m| fail(c, m))?;
-        s.replace(c, sh.sim.set_hold_fire(unit, on));
+        let set = sh.sim.set_hold_fire(unit, on);
+        record_sim(&mut sh, || replay::Command::SetHoldFire { unit, on });
+        s.replace(c, set);
         Ok(CallbackReturn::Return)
     });
     native!(ctx, game, "set_strike_on_move", [sh], |c, s| {
@@ -1553,7 +1561,9 @@ fn bind_unit_primitives<'gc>(ctx: Context<'gc>, game: Table<'gc>, sh: &Sh) {
         let on = s.get(1).to_bool();
         let mut sh = sh.borrow_mut();
         let unit = known_unit(&sh.sim, unit).map_err(|m| fail(c, m))?;
-        s.replace(c, sh.sim.set_strike_on_move(unit, on));
+        let set = sh.sim.set_strike_on_move(unit, on);
+        record_sim(&mut sh, || replay::Command::SetStrikeOnMove { unit, on });
+        s.replace(c, set);
         Ok(CallbackReturn::Return)
     });
     native!(ctx, game, "holds_fire", [sh], |c, s| {
@@ -2314,7 +2324,9 @@ fn bind<'gc>(ctx: Context<'gc>, env: Table<'gc>, sh: &Sh) {
         let name = text(c, s.get(0), 0)?;
         let kind = sh.sim.status_index(&name).ok_or_else(|| fail(c, format!("unknown status {name}")))?;
         let bits = fixed(a(c, &s, 1)?).map_err(|m| fail(c, m))?;
-        s.replace(c, sh.sim.set_status_flags(kind, bits));
+        let set = sh.sim.set_status_flags(kind, bits);
+        record_sim(&mut sh, || replay::Command::SetStatusFlags { kind, bits });
+        s.replace(c, set);
         Ok(CallbackReturn::Return)
     });
     native!(ctx, game, "clear_timed_mods", [sh], |c, s| {
@@ -2365,6 +2377,7 @@ fn bind<'gc>(ctx: Context<'gc>, env: Table<'gc>, sh: &Sh) {
         let mut sh = sh.borrow_mut();
         let u = known_unit(&sh.sim, unit).map_err(|m| fail(c, m))?;
         sh.sim.set_flying(u, on);
+        record_sim(&mut sh, || replay::Command::SetFlying { unit: u, on });
         Ok(CallbackReturn::Return)
     });
     native!(ctx, game, "morph", [sh], |c, s| {
@@ -2451,7 +2464,9 @@ fn bind<'gc>(ctx: Context<'gc>, env: Table<'gc>, sh: &Sh) {
         let mut sh = sh.borrow_mut();
         let code = usize::try_from(a(c, &s, 0)?).map_err(|_| fail(c, "stat code out of range".into()))?;
         let (lo, hi) = (fixed(a(c, &s, 1)?).map_err(|m| fail(c, m))?, fixed(a(c, &s, 2)?).map_err(|m| fail(c, m))?);
-        s.replace(c, sh.sim.set_stat_bounds(code, lo, hi));
+        let set = sh.sim.set_stat_bounds(code, lo, hi);
+        record_sim(&mut sh, || replay::Command::SetStatBounds { code, lo, hi });
+        s.replace(c, set);
         Ok(CallbackReturn::Return)
     });
     native!(ctx, game, "set_armour_scale", [sh], |c, s| {
@@ -2581,6 +2596,7 @@ fn bind<'gc>(ctx: Context<'gc>, env: Table<'gc>, sh: &Sh) {
         let u = known_unit(&sh.sim, a(c, &s, 0)?).map_err(|m| fail(c, m))?;
         let t = known_unit(&sh.sim, a(c, &s, 1)?).map_err(|m| fail(c, m))?;
         sh.sim.set_aggro(u, t, hold);
+        record_sim(&mut sh, || replay::Command::SetAggro { unit: u, target: t, hold });
         Ok(CallbackReturn::Return)
     });
     native!(ctx, game, "order_of", [sh], |c, s| {
@@ -3595,6 +3611,7 @@ fn bind<'gc>(ctx: Context<'gc>, env: Table<'gc>, sh: &Sh) {
         let slot = usize::try_from(slot).map_err(|_| fail(c, format!("invalid_slot: {slot}")))?;
         let ticks = i32::try_from(ticks.clamp(0, i64::from(i32::MAX))).unwrap_or(0);
         sh.sim.set_ability_cooldown(u, slot, ticks);
+        record_sim(&mut sh, || replay::Command::SetAbilityCooldown { unit: u, slot, ticks });
         s.replace(c, true);
         Ok(CallbackReturn::Return)
     });
@@ -3618,6 +3635,7 @@ fn bind<'gc>(ctx: Context<'gc>, env: Table<'gc>, sh: &Sh) {
         let ticks = i32::try_from(ticks).map_err(|_| fail(c, "invalid_period: out of i32 range".into()))?;
         let before = sh.sim.period_of(u);
         sh.sim.set_base_period(u, ticks);
+        record_sim(&mut sh, || replay::Command::SetBasePeriod { unit: u, ticks });
         s.replace(c, i64::from(before));
         Ok(CallbackReturn::Return)
     });
