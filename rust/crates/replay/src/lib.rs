@@ -344,6 +344,13 @@ pub enum Command {
     SetHoldOverride { unit: usize, hold: Option<bool> },
     SetStrike { unit: usize, target: i32 },
     TimedStat { unit: usize, code: usize, delta: i32, ticks: i32, key: i32 },
+    TreeAdd { x0: i32, y0: i32, w: i32, h: i32, prop: i32 },
+    TreeKill { id: u32, ticks: u32 },
+    BlockerAdd { x0: i32, y0: i32, w: i32, h: i32, ticks: u32 },
+    TakeBlocks,
+    SetMoveTreeRule { half: i32, ticks: u32 },
+    SetTreeGuard { radius: i32 },
+    SetCounter { unit: usize, name: String, value: i64 },
 }
 
 fn num<T: FromStr>(it: &mut SplitWhitespace) -> Option<T> {
@@ -725,6 +732,25 @@ impl Command {
             Command::SetHoldOverride { unit, hold } => sim.set_hold_override(*unit, *hold).is_ok(),
             Command::SetStrike { unit, target } => sim.set_strike_target_now(*unit, *target).is_ok(),
             Command::TimedStat { unit, code, delta, ticks, key } => sim.pack_timed_stat(*unit, *code, *delta, *ticks, *key),
+            Command::TreeAdd { x0, y0, w, h, prop } => sim.add_tree(*x0, *y0, *w, *h, *prop).is_ok(),
+            Command::TreeKill { id, ticks } => sim.kill_tree(*id, *ticks).is_ok(),
+            Command::BlockerAdd { x0, y0, w, h, ticks } => sim.add_blocker(*x0, *y0, *w, *h, *ticks).is_ok(),
+            Command::TakeBlocks => {
+                sim.take_blocks();
+                true
+            }
+            Command::SetMoveTreeRule { half, ticks } => {
+                sim.set_move_tree_rule(*half, *ticks);
+                true
+            }
+            Command::SetTreeGuard { radius } => {
+                sim.set_tree_guard(*radius);
+                true
+            }
+            Command::SetCounter { unit, name, value } => {
+                sim.set_counter(*unit, name, *value);
+                true
+            }
         }
     }
 
@@ -1081,6 +1107,43 @@ impl Command {
                 put(&mut o, *key);
                 "ts"
             }
+            Command::TreeAdd { x0, y0, w, h, prop } => {
+                put(&mut o, *x0);
+                put(&mut o, *y0);
+                put(&mut o, *w);
+                put(&mut o, *h);
+                put(&mut o, *prop);
+                "ta"
+            }
+            Command::TreeKill { id, ticks } => {
+                put(&mut o, *id);
+                put(&mut o, *ticks);
+                "tx"
+            }
+            Command::BlockerAdd { x0, y0, w, h, ticks } => {
+                put(&mut o, *x0);
+                put(&mut o, *y0);
+                put(&mut o, *w);
+                put(&mut o, *h);
+                put(&mut o, *ticks);
+                "ba"
+            }
+            Command::TakeBlocks => "tb",
+            Command::SetMoveTreeRule { half, ticks } => {
+                put(&mut o, *half);
+                put(&mut o, *ticks);
+                "tm"
+            }
+            Command::SetTreeGuard { radius } => {
+                put(&mut o, *radius);
+                "tg"
+            }
+            Command::SetCounter { unit, name, value } => {
+                put(&mut o, *unit);
+                put_text(&mut o, name);
+                put(&mut o, *value);
+                "sn"
+            }
             Command::Respawn { unit, kind, player, x, y } => {
                 put(&mut o, unit);
                 put(&mut o, kind);
@@ -1169,6 +1232,13 @@ impl Command {
             "hx" => Command::SetHoldOverride { unit: num(it)?, hold: get_opt(it)? },
             "sk" => Command::SetStrike { unit: num(it)?, target: num(it)? },
             "ts" => Command::TimedStat { unit: num(it)?, code: num(it)?, delta: num(it)?, ticks: num(it)?, key: num(it)? },
+            "ta" => Command::TreeAdd { x0: num(it)?, y0: num(it)?, w: num(it)?, h: num(it)?, prop: num(it)? },
+            "tx" => Command::TreeKill { id: num(it)?, ticks: num(it)? },
+            "ba" => Command::BlockerAdd { x0: num(it)?, y0: num(it)?, w: num(it)?, h: num(it)?, ticks: num(it)? },
+            "tb" => Command::TakeBlocks,
+            "tm" => Command::SetMoveTreeRule { half: num(it)?, ticks: num(it)? },
+            "tg" => Command::SetTreeGuard { radius: num(it)? },
+            "sn" => Command::SetCounter { unit: num(it)?, name: text(it)?, value: num(it)? },
             "rn" => Command::Respawn { unit: num(it)?, kind: num(it)?, player: num(it)?, x: num(it)?, y: num(it)? },
             _ => return None,
         })
@@ -1786,6 +1856,13 @@ mod format_three_tests {
             Command::SetHoldOverride { unit: 1, hold: None },
             Command::SetStrike { unit: 1, target: -1 },
             Command::TimedStat { unit: 1, code: 2, delta: 3, ticks: 4, key: -1 },
+            Command::TreeAdd { x0: 1, y0: 2, w: 3, h: 4, prop: -1 },
+            Command::TreeKill { id: 5, ticks: 6 },
+            Command::BlockerAdd { x0: 1, y0: 2, w: 3, h: 4, ticks: 5 },
+            Command::TakeBlocks,
+            Command::SetMoveTreeRule { half: 7, ticks: 8 },
+            Command::SetTreeGuard { radius: 9 },
+            Command::SetCounter { unit: 1, name: "probe".to_string(), value: -2 },
         ];
         for verdict in verdicts { out.push(Command::Trade { verdict }); }
         out

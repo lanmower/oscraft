@@ -1246,6 +1246,7 @@ fn bind_unit_primitives<'gc>(ctx: Context<'gc>, game: Table<'gc>, sh: &Sh) {
         let u = known_unit(&sh.sim, i).map_err(|m| fail(c, m))?;
         note_counter_name(&mut sh.counter_names, &name).map_err(|m| fail(c, m))?;
         sh.sim.set_counter(u, &name, value);
+        record_sim(&mut sh, || replay::Command::SetCounter { unit: u, name: name.clone(), value });
         Ok(CallbackReturn::Return)
     });
     native!(ctx, game, "take_recent_hitters", [sh], |c, s| {
@@ -1282,6 +1283,7 @@ fn bind_unit_primitives<'gc>(ctx: Context<'gc>, game: Table<'gc>, sh: &Sh) {
     native!(ctx, game, "take_blocks", [sh], |c, s| {
         let mut sh = sh.borrow_mut();
         let blocks = sh.sim.take_blocks();
+        record_sim(&mut sh, || replay::Command::TakeBlocks);
         let out = Table::new(&c);
         for (n, (target, caster, ability)) in blocks.into_iter().enumerate() {
             let row = Table::new(&c);
@@ -1589,7 +1591,9 @@ fn bind_unit_primitives<'gc>(ctx: Context<'gc>, game: Table<'gc>, sh: &Sh) {
         let half = raw_q16(a(c, &s, 0)?).map_err(|m| fail(c, m))?;
         let secs = num(c, s.get(1), 1)?;
         let ticks = (secs.max(0.0) * f64::from(TICKS_PER_SECOND)).round().min(f64::from(u32::MAX)) as u32;
-        sh.borrow_mut().sim.set_move_tree_rule(half, ticks);
+        let mut sh = sh.borrow_mut();
+        sh.sim.set_move_tree_rule(half, ticks);
+        record_sim(&mut sh, || replay::Command::SetMoveTreeRule { half, ticks });
         Ok(CallbackReturn::Return)
     });
     native!(ctx, game, "tree_add", [sh], |c, s| {
@@ -1600,7 +1604,12 @@ fn bind_unit_primitives<'gc>(ctx: Context<'gc>, game: Table<'gc>, sh: &Sh) {
         };
         let rect = (i32::try_from(cx), i32::try_from(cy), i32::try_from(w), i32::try_from(h));
         let placed = match rect {
-            (Ok(cx), Ok(cy), Ok(w), Ok(h)) => sh.borrow_mut().sim.add_tree(cx, cy, w, h, prop).ok(),
+            (Ok(cx), Ok(cy), Ok(w), Ok(h)) => {
+                let mut sh = sh.borrow_mut();
+                let placed = sh.sim.add_tree(cx, cy, w, h, prop).ok();
+                record_sim(&mut sh, || replay::Command::TreeAdd { x0: cx, y0: cy, w, h, prop });
+                placed
+            }
             _ => None,
         };
         match placed {
@@ -1614,7 +1623,12 @@ fn bind_unit_primitives<'gc>(ctx: Context<'gc>, game: Table<'gc>, sh: &Sh) {
         let ticks = (secs.max(0.0) * f64::from(TICKS_PER_SECOND)).round().min(f64::from(u32::MAX)) as u32;
         let rect = (i32::try_from(cx), i32::try_from(cy), i32::try_from(w), i32::try_from(h));
         let placed = match rect {
-            (Ok(cx), Ok(cy), Ok(w), Ok(h)) => sh.borrow_mut().sim.add_blocker(cx, cy, w, h, ticks).ok(),
+            (Ok(cx), Ok(cy), Ok(w), Ok(h)) => {
+                let mut sh = sh.borrow_mut();
+                let placed = sh.sim.add_blocker(cx, cy, w, h, ticks).ok();
+                record_sim(&mut sh, || replay::Command::BlockerAdd { x0: cx, y0: cy, w, h, ticks });
+                placed
+            }
             _ => None,
         };
         match placed {
@@ -1633,7 +1647,12 @@ fn bind_unit_primitives<'gc>(ctx: Context<'gc>, game: Table<'gc>, sh: &Sh) {
         let id = u32::try_from(a(c, &s, 0)?).ok();
         let secs = num(c, s.get(1), 1)?;
         let ticks = (secs.max(0.0) * f64::from(TICKS_PER_SECOND)).round().min(f64::from(u32::MAX)) as u32;
-        let done = id.is_some_and(|id| sh.borrow_mut().sim.kill_tree(id, ticks).is_ok());
+        let done = id.is_some_and(|id| {
+            let mut sh = sh.borrow_mut();
+            let killed = sh.sim.kill_tree(id, ticks).is_ok();
+            record_sim(&mut sh, || replay::Command::TreeKill { id, ticks });
+            killed
+        });
         s.replace(c, done);
         Ok(CallbackReturn::Return)
     });
@@ -1645,7 +1664,9 @@ fn bind_unit_primitives<'gc>(ctx: Context<'gc>, game: Table<'gc>, sh: &Sh) {
     });
     native!(ctx, game, "set_tree_guard", [sh], |c, s| {
         let radius = raw_q16(a(c, &s, 0)?).map_err(|m| fail(c, m))?;
-        sh.borrow_mut().sim.set_tree_guard(radius);
+        let mut sh = sh.borrow_mut();
+        sh.sim.set_tree_guard(radius);
+        record_sim(&mut sh, || replay::Command::SetTreeGuard { radius });
         Ok(CallbackReturn::Return)
     });
     native!(ctx, game, "trees_near", [sh], |c, s| {
