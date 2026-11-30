@@ -32,6 +32,11 @@ Date: 2026-11-30. Scope: movement, aim and cast paths, the baseline for twin-sti
   - arrow keys: p50 6.9 ms, p90 52.2 ms, mean 185.9 ms, min 5.2 ms, max 2076 ms (one stall); 12 of 12 moved.
   - stick: p50 48.1 ms, p90 55.7 ms, mean 30.1 ms, min 5.2 ms, max 55.9 ms; 12 of 12 moved.
 - Floor: TICKS_PER_SECOND is 16 (scenarios/moba/attack_spells.lua and others), so a sim step is 62.5 ms. The hero moves only on a sim step, so an order lands in the next step, up to 62.5 ms later. A p90 under 50 ms cannot come from sim-side tuning alone. It needs the local hero drawn ahead of the sim (presentation prediction), which is a decision for the owner.
+- Step 3 (presentation prediction, js/client/hero_predict.js, wired through shownUnits and driveLockedHero; the sim and its commands are unchanged). Live A/B in one match (docs/evidence/controls-lag-ab.json, prediction off then on, drawn positions):
+  - stick: p50 6.2 -> 6.5 ms, p90 54.4 -> 16.0 ms.
+  - arrows: p50 6.7 -> 6.1 ms, p90 44.8 -> 47.3 ms (under 50 in both arms; prediction did not change the arrow p90).
+- Caveat: every rAF gap in the run was over 100 ms (345 gaps, max 1328 ms), so swiftshader renders at a few frames per second. These are not GPU numbers, and frame quantisation sets the floor for the measurement.
+- The 2 s arrow stall (2025 ms) appeared in the first arm's first trial only. It did not recur in the second arm. Not root-caused; consistent with first-use work on the main thread.
 - Also: the first attempt measured nothing (1 of 12 arrow, 0 of 12 stick moved) because driveLockedHero runs only while the hero view lock is engaged. The probe now engages the lock first.
 
 ## Plan (windows, each under 7 minutes, each pushed when green)

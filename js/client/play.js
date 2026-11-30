@@ -18,6 +18,9 @@ import { resolveGlbExtensions } from "./glb_resolve.js";
 import { createHud } from "./hud.js";
 import { approachTarget, centredOnHero, createHeroViewLock, findHeroOf, followTarget, heroDirection } from "./hero_view_lock.js";
 import { createHeroRun, enemiesInSight, stepHeroRun } from "./hero_run.js";
+import { createPredictor, predictedPoint, stepPredictor } from "./hero_predict.js";
+
+let heroPredictor = createPredictor();
 import { PAD_CAST_SLOTS, aimPoint, pressedDownEdges, twinStick } from "./twin_stick.js";
 import { teamOf } from "./moba_select.js";
 import { cameraDragAction, MIDDLE_BUTTON, pointerReleaseKinds } from "./camera_mouse.js";
@@ -1164,8 +1167,16 @@ function drawnPosition(u) {
   return anchored({ ...u, x: c.px + (c.x - c.px) * a, z: c.pz + (c.z - c.pz) * a });
 }
 
+function displayedPosition(u) {
+  const drawn = drawnPosition(u);
+  const p = predictedPoint(heroPredictor, performance.now(), drawn);
+  return anchored({ ...drawn, x: p.x, z: p.z });
+}
+
 function shownUnits() {
-  return currentUnits().map(drawnPosition);
+  const units = currentUnits();
+  const local = localHeroUnit(units);
+  return units.map((u) => (local !== null && u.id === local.id ? displayedPosition(u) : drawnPosition(u)));
 }
 
 function emitUnitDraws(list, shadow) {
@@ -1301,14 +1312,16 @@ function walkableRect() {
 function driveLockedHero(dtS) {
   const units = currentUnits();
   const hero = localHeroUnit(units);
+  const direction = heroDirection(keysDown, renderer3d.camera.yaw, padMove);
   if (hero) {
-    const shown = drawnPosition(hero);
+    heroPredictor = stepPredictor(heroPredictor, performance.now(), globalThis.__ciNoPredict === true ? null : direction, drawnPosition(hero));
+    const shown = displayedPosition(hero);
     lockedFocus = approachTarget(lockedFocus, followTarget(shown, groundAt), 1 - Math.exp(-dtS * LOCK_FOLLOW_RATE));
     renderer3d.setCamera({ target: lockedFocus });
   }
   const step = stepHeroRun(heroRun, {
     hero: hero ? { id: hero.id, x: hero.x, z: hero.z } : null,
-    direction: heroDirection(keysDown, renderer3d.camera.yaw, padMove),
+    direction,
     held: keysDown.size > 0 || padMove !== null,
     dtS,
     enemyIds: enemiesInSight(hero, units, isHostile),
@@ -3791,6 +3804,7 @@ if (params.get("ci") === "1") {
   window.__ciHeldLobbyCalls = () => heldLobbyCalls.length;
   window.__ciFrames = [];
   window.__ciUnits = () => currentUnits().map((u) => ({ id: u.id, x: u.x, z: u.z, player: u.player, type: u.type, modeled: !!unitMeshes[u.type] }));
+  window.__ciShown = () => shownUnits().map((u) => ({ id: u.id, x: u.x, z: u.z, player: u.player, type: u.type }));
   window.__ciRoster = () => simUnits().map((u) => ({ id: u.id, x: u.x, z: u.z, player: u.player, type: u.type, heading: u.simHeading }));
   window.__ciOrder = (unitId, x, z) => session.broadcast(sendOrder(unitId, x, z));
   window.__ciMove = (unitId, x, z) => commands.order(unitId, x, z);

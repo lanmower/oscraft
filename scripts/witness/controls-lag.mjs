@@ -109,12 +109,15 @@ async function clickWhenEnabled(cdp, label, ms) {
 }
 
 const DRIVE_INPUT = `(() => {
-  window.__lag = { hero: null, frames: [], inputs: [] };
-  const hero = (window.__ciUnits?.() ?? []).find((u) => u.player === 0 && window.__ciIsHero(u.id));
+  window.__lag = { hero: null, frames: [], inputs: [], gaps: [], last: null };
+  const hero = (window.__ciShown?.() ?? []).find((u) => u.player === 0 && window.__ciIsHero(u.id));
   window.__lag.hero = hero ? hero.id : null;
   const sample = () => {
-    const u = (window.__ciUnits?.() ?? []).find((x) => x.id === window.__lag.hero);
-    if (u) window.__lag.frames.push({ t: performance.now(), x: u.x, z: u.z });
+    const t = performance.now();
+    if (window.__lag.last !== null) window.__lag.gaps.push({ at: t, ms: t - window.__lag.last });
+    window.__lag.last = t;
+    const u = (window.__ciShown?.() ?? []).find((x) => x.id === window.__lag.hero);
+    if (u) window.__lag.frames.push({ t, x: u.x, z: u.z });
     requestAnimationFrame(sample);
   };
   requestAnimationFrame(sample);
@@ -184,7 +187,10 @@ try {
   steps.fill = await clickWhenEnabled(cdp, "Fill with bots", 60000);
   steps.ready = await clickWhenEnabled(cdp, "Ready", 60000);
   steps.start = await clickWhenEnabled(cdp, "Start match", 120000);
-  await waitFor("the live phase", () => cdp.evaluate("document.body.dataset.phase === 'live'").catch(() => false), DEADLINE.live);
+  await waitFor("the live phase", () => cdp.evaluate("document.body.dataset.phase === 'live'").catch(() => false), DEADLINE.live).catch(async (err) => {
+    const state = await cdp.evaluate("JSON.stringify({ phase: document.body.dataset.phase ?? null, stage: document.getElementById('gui-flow')?.dataset.stage ?? null, buttons: [...document.querySelectorAll('button.flow-action')].map((b) => b.textContent.trim() + (b.disabled ? ' (disabled)' : '')) })").catch(() => "unavailable");
+    throw new Error(err.message + ": " + state);
+  });
   steps.phase = await cdp.evaluate("document.body.dataset.phase");
   steps.lock = await cdp.evaluate("(() => { const b = document.getElementById('hero-lock'); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); return document.getElementById('hero-lock')?.getAttribute('aria-pressed') ?? null; })()");
   if (steps.lock !== "true") throw new Error("the hero view lock did not engage: aria-pressed is " + steps.lock);
@@ -193,8 +199,12 @@ try {
   await sleep(1500);
 
   const readLog = () => cdp.evaluate("JSON.stringify(window.__lag)").then(JSON.parse);
-  const heroAt = async () => cdp.evaluate("(() => { const u = window.__ciUnits().find((x) => x.id === window.__lag.hero); return u ? { x: u.x, z: u.z } : null; })()");
+  const heroAt = async () => cdp.evaluate("(() => { const u = window.__ciShown().find((x) => x.id === window.__lag.hero); return u ? { x: u.x, z: u.z } : null; })()");
 
+  const arms = {};
+  for (const arm of ["off", "on"]) {
+  await cdp.evaluate("window.__ciNoPredict = " + (arm === "off") + "; true");
+  await sleep(800);
   const arrowTrials = [];
   for (let i = 0; i < TRIALS; i += 1) {
     const key = i % 2 === 0 ? "ArrowRight" : "ArrowLeft";
@@ -227,15 +237,21 @@ try {
 
   const arrowLag = arrowTrials.map((t) => t.lagMs);
   const stickLag = stickTrials.map((t) => t.lagMs);
-  const result = {
-    pack: PACK, trials: TRIALS, steps, heroId,
+  arms[arm] = {
     arrow: { stats: stats(arrowLag), moved: arrowLag.filter((x) => x !== null).length, samples: arrowTrials },
     stick: { stats: stats(stickLag), moved: stickLag.filter((x) => x !== null).length, samples: stickTrials },
+  };
+  }
+  const gaps = (await readLog()).gaps.map((g) => g.ms);
+  const result = {
+    pack: PACK, trials: TRIALS, steps, heroId,
+    frames: { n: gaps.length, maxMs: Math.max(...gaps), over50: gaps.filter((g) => g > 50).length, over100: gaps.filter((g) => g > 100).length },
+    arms,
     events: events.slice(0, 40),
   };
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, JSON.stringify(result, null, 2) + "\n");
-  console.log(JSON.stringify({ arrow: result.arrow.stats, arrowMoved: result.arrow.moved, stick: result.stick.stats, stickMoved: result.stick.moved }));
+  for (const arm of ["off", "on"]) console.log(arm, JSON.stringify({ arrow: arms[arm].arrow.stats, arrowMoved: arms[arm].arrow.moved, stick: arms[arm].stick.stats, stickMoved: arms[arm].stick.moved }));
   exitCode = 0;
 } catch (err) {
   console.error("controls-lag: " + err.message);
