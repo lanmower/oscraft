@@ -680,7 +680,7 @@ fn ability_row<'gc>(ctx: Context<'gc>, cat: &Catalog, index: usize) -> Table<'gc
     row
 }
 
-const PACK_TIMED_STAT_KEY: i32 = -1;
+pub(crate) const PACK_TIMED_STAT_KEY: i32 = -1;
 
 fn known_unit(sim: &Sim, i: i64) -> Result<usize, String> {
     usize::try_from(i).ok().filter(|&u| u < sim.count()).ok_or_else(|| format!("invalid_unit: {i}"))

@@ -4,7 +4,7 @@ use mod_host::{build_image, ModHost, ModRuntime};
 use replay::{Recording, Replayer};
 
 const IMAGE: &str = "moba.osdt";
-const MAX_UNITS: usize = 4096;
+const MAX_UNITS: usize = 1024;
 const TICKS: u32 = 1280;
 
 fn pack_dir() -> PathBuf {

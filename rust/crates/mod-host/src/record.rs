@@ -1,7 +1,7 @@
 use replay::{Command as Replayed, Recording};
 use sim::Sim;
 
-use crate::piccolo_host::Cmd;
+use crate::piccolo_host::{Cmd, PACK_TIMED_STAT_KEY};
 
 pub enum Mapped {
     Replay(Replayed),
@@ -44,7 +44,13 @@ pub fn map(cmd: &Cmd) -> Mapped {
         C::SetInvulnerable { unit, ticks } => Mapped::Replay(Replayed::Invulnerable { unit: *unit as u32, ticks: *ticks }),
         C::SetReduction { unit, pct } => Mapped::Replay(Replayed::Reduction { unit: *unit as u32, pct: *pct }),
         C::SetHealing { unit, hp_per_s } => Mapped::Replay(Replayed::Healing { unit: *unit as u32, hp_per_s: *hp_per_s }),
-        C::SetRespawn { unit, delay_s: Some(delay_s) } => Mapped::Replay(Replayed::SetRespawn { unit: *unit as u32, delay_s: *delay_s }),
+        C::SetRespawn { unit, delay_s } => Mapped::Replay(Replayed::SetRespawnDelay { unit: *unit, delay_s: *delay_s }),
+        C::RespawnAs { unit, kind, heading } => Mapped::Replay(Replayed::RespawnAs { unit: *unit, kind: *kind, heading: *heading }),
+        C::SetHome { unit, x, y } => Mapped::Replay(Replayed::SetHome { unit: *unit, x: *x, y: *y }),
+        C::SetHoldOverride { unit, hold } => Mapped::Replay(Replayed::SetHoldOverride { unit: *unit, hold: *hold }),
+        C::SetStrike { unit, target } => Mapped::Replay(Replayed::SetStrike { unit: *unit, target: *target }),
+        C::TimedStat { unit, code, delta, ticks } => Mapped::Replay(Replayed::TimedStat { unit: *unit, code: *code, delta: *delta, ticks: *ticks, key: PACK_TIMED_STAT_KEY }),
+        C::Spawn { index, x, y, owner, route } => Mapped::Replay(Replayed::Spawn { handle: 0, index: *index as u32, x: *x, y: *y, owner: *owner, route: *route }),
         C::DeclareSide { side } => Mapped::Replay(Replayed::DeclareSide { side: *side }),
         C::AttackMove { unit, x, y } => Mapped::Replay(Replayed::AttackMove { unit: *unit as u32, x: *x, y: *y }),
         C::SetTeam { player, team } => Mapped::Replay(Replayed::SetTeam { player: *player, team: *team }),

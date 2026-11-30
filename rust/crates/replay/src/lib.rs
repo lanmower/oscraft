@@ -338,6 +338,12 @@ pub enum Command {
     SpawnFor { player: u8, kind: u32, x: i32, y: i32 },
     SetHeading { unit: usize, heading: i32 },
     TakeResource { unit: usize, want: i32 },
+    SetRespawnDelay { unit: usize, delay_s: Option<u32> },
+    RespawnAs { unit: usize, kind: u32, heading: Option<i32> },
+    SetHome { unit: usize, x: i32, y: i32 },
+    SetHoldOverride { unit: usize, hold: Option<bool> },
+    SetStrike { unit: usize, target: i32 },
+    TimedStat { unit: usize, code: usize, delta: i32, ticks: i32, key: i32 },
 }
 
 fn num<T: FromStr>(it: &mut SplitWhitespace) -> Option<T> {
@@ -349,6 +355,12 @@ fn num_or<T: FromStr>(it: &mut SplitWhitespace, default: T) -> Option<T> {
         None => Some(default),
         Some(t) => t.parse().ok(),
     }
+}
+
+fn get_opt<T: FromStr>(it: &mut SplitWhitespace) -> Option<Option<T>> {
+    let present: u8 = num(it)?;
+    let value: T = num(it)?;
+    Some((present != 0).then_some(value))
 }
 
 fn text(it: &mut SplitWhitespace) -> Option<String> {
@@ -468,6 +480,11 @@ fn decode_item_verdict(it: &mut SplitWhitespace) -> Option<ItemVerdict> {
         "u" => ItemVerdict::TakeOut { unit, slot: slot_or_item, allow, deny },
         _ => return None,
     })
+}
+
+fn put_opt<T: std::fmt::Display + Copy + Default>(out: &mut String, v: Option<T>) {
+    put(out, u8::from(v.is_some()));
+    put(out, v.unwrap_or_default());
 }
 
 fn put_text(out: &mut String, s: &str) {
@@ -698,6 +715,16 @@ impl Command {
                 sim.take_resource(*unit, *want);
                 true
             }
+            Command::SetRespawnDelay { unit, delay_s } => sim.set_respawn(*unit, *delay_s).is_ok(),
+            Command::RespawnAs { unit, kind, heading } => {
+                let kind_ok = sim.set_respawn_kind(*unit, *kind).is_ok();
+                let heading_ok = sim.set_respawn_heading(*unit, *heading).is_ok();
+                kind_ok && heading_ok
+            }
+            Command::SetHome { unit, x, y } => sim.set_group_home(*unit, *x, *y).is_ok(),
+            Command::SetHoldOverride { unit, hold } => sim.set_hold_override(*unit, *hold).is_ok(),
+            Command::SetStrike { unit, target } => sim.set_strike_target_now(*unit, *target).is_ok(),
+            Command::TimedStat { unit, code, delta, ticks, key } => sim.pack_timed_stat(*unit, *code, *delta, *ticks, *key),
         }
     }
 
@@ -1019,6 +1046,41 @@ impl Command {
                 put(&mut o, *want);
                 "tk"
             }
+            Command::SetRespawnDelay { unit, delay_s } => {
+                put(&mut o, *unit);
+                put_opt(&mut o, *delay_s);
+                "rx"
+            }
+            Command::RespawnAs { unit, kind, heading } => {
+                put(&mut o, *unit);
+                put(&mut o, *kind);
+                put_opt(&mut o, *heading);
+                "ra"
+            }
+            Command::SetHome { unit, x, y } => {
+                put(&mut o, *unit);
+                put(&mut o, *x);
+                put(&mut o, *y);
+                "hm"
+            }
+            Command::SetHoldOverride { unit, hold } => {
+                put(&mut o, *unit);
+                put_opt(&mut o, *hold);
+                "hx"
+            }
+            Command::SetStrike { unit, target } => {
+                put(&mut o, *unit);
+                put(&mut o, *target);
+                "sk"
+            }
+            Command::TimedStat { unit, code, delta, ticks, key } => {
+                put(&mut o, *unit);
+                put(&mut o, *code);
+                put(&mut o, *delta);
+                put(&mut o, *ticks);
+                put(&mut o, *key);
+                "ts"
+            }
             Command::Respawn { unit, kind, player, x, y } => {
                 put(&mut o, unit);
                 put(&mut o, kind);
@@ -1101,6 +1163,12 @@ impl Command {
             "sf" => Command::SpawnFor { player: num(it)?, kind: num(it)?, x: num(it)?, y: num(it)? },
             "sh" => Command::SetHeading { unit: num(it)?, heading: num(it)? },
             "tk" => Command::TakeResource { unit: num(it)?, want: num(it)? },
+            "rx" => Command::SetRespawnDelay { unit: num(it)?, delay_s: get_opt(it)? },
+            "ra" => Command::RespawnAs { unit: num(it)?, kind: num(it)?, heading: get_opt(it)? },
+            "hm" => Command::SetHome { unit: num(it)?, x: num(it)?, y: num(it)? },
+            "hx" => Command::SetHoldOverride { unit: num(it)?, hold: get_opt(it)? },
+            "sk" => Command::SetStrike { unit: num(it)?, target: num(it)? },
+            "ts" => Command::TimedStat { unit: num(it)?, code: num(it)?, delta: num(it)?, ticks: num(it)?, key: num(it)? },
             "rn" => Command::Respawn { unit: num(it)?, kind: num(it)?, player: num(it)?, x: num(it)?, y: num(it)? },
             _ => return None,
         })
@@ -1709,6 +1777,15 @@ mod format_three_tests {
             Command::SpawnFor { player: 255, kind: 2, x: 3, y: 4 },
             Command::SetHeading { unit: 1, heading: 2 },
             Command::TakeResource { unit: 1, want: 2 },
+            Command::SetRespawnDelay { unit: 1, delay_s: Some(4) },
+            Command::SetRespawnDelay { unit: 1, delay_s: None },
+            Command::RespawnAs { unit: 1, kind: 2, heading: Some(-3) },
+            Command::RespawnAs { unit: 1, kind: 2, heading: None },
+            Command::SetHome { unit: 1, x: 2, y: 3 },
+            Command::SetHoldOverride { unit: 1, hold: Some(true) },
+            Command::SetHoldOverride { unit: 1, hold: None },
+            Command::SetStrike { unit: 1, target: -1 },
+            Command::TimedStat { unit: 1, code: 2, delta: 3, ticks: 4, key: -1 },
         ];
         for verdict in verdicts { out.push(Command::Trade { verdict }); }
         out
