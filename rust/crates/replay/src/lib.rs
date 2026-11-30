@@ -1937,6 +1937,9 @@ impl Replayer {
                 }
             }
         }
+        if trace_on() && sim.ticks() == 311 && !std::path::Path::new("/workspace/tmp/oscraft/beacon/state-replay-pre312.bin").exists() {
+            let _ = std::fs::write("/workspace/tmp/oscraft/beacon/state-replay-pre312.bin", sim.save_state());
+        }
         let (paths, vision) = std::mem::replace(&mut self.cad, (true, true));
         sim.tick_with_cadence(paths, vision);
         let now = sim.ticks();
