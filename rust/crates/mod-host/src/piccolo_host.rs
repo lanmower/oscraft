@@ -1664,7 +1664,12 @@ fn bind_unit_primitives<'gc>(ctx: Context<'gc>, game: Table<'gc>, sh: &Sh) {
     });
     native!(ctx, game, "blocker_remove", [sh], |c, s| {
         let id = u32::try_from(a(c, &s, 0)?).ok();
-        let done = id.is_some_and(|id| sh.borrow_mut().sim.remove_blocker(id).is_ok());
+        let done = id.is_some_and(|id| {
+            let mut sh = sh.borrow_mut();
+            let removed = sh.sim.remove_blocker(id).is_ok();
+            record_sim(&mut sh, || replay::Command::RemoveBlocker { id });
+            removed
+        });
         s.replace(c, done);
         Ok(CallbackReturn::Return)
     });
@@ -1683,7 +1688,12 @@ fn bind_unit_primitives<'gc>(ctx: Context<'gc>, game: Table<'gc>, sh: &Sh) {
     });
     native!(ctx, game, "tree_restore", [sh], |c, s| {
         let id = u32::try_from(a(c, &s, 0)?).ok();
-        let done = id.is_some_and(|id| sh.borrow_mut().sim.restore_tree(id).is_ok());
+        let done = id.is_some_and(|id| {
+            let mut sh = sh.borrow_mut();
+            let restored = sh.sim.restore_tree(id).is_ok();
+            record_sim(&mut sh, || replay::Command::RestoreTree { id });
+            restored
+        });
         s.replace(c, done);
         Ok(CallbackReturn::Return)
     });
