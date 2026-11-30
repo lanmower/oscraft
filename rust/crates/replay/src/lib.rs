@@ -1671,7 +1671,7 @@ impl Recording {
     }
 
     pub fn record_applied(&mut self, sim: &Sim, cmd: Command) {
-        if trace_on() && (311..=312).contains(&sim.ticks()) {
+        if trace_on() && (420..=428).contains(&sim.ticks()) {
             eprintln!("HOST_CMD {} {:016x} n={} ts={} {}", sim.ticks(), sim.state_hash(), sim.count(), sim.turn_step_of(139), cmd.encode());
         }
         self.note(sim.ticks(), cmd);
@@ -1968,7 +1968,7 @@ impl Replayer {
                         let _ = std::fs::write("/workspace/tmp/oscraft/beacon/state-replay-pretu.bin", sim.save_state());
                     }
                     let applied = cmd.apply(sim);
-                    if trace_on() && (311..=312).contains(&t) {
+                    if trace_on() && (420..=428).contains(&t) {
                         eprintln!("REPLAY_CMD {t} {:016x} n={} ts={} ok={} {}", sim.state_hash(), sim.count(), sim.turn_step_of(139), applied, cmd.encode());
                     }
                 }
