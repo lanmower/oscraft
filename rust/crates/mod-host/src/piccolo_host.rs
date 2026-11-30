@@ -1408,6 +1408,7 @@ fn bind_unit_primitives<'gc>(ctx: Context<'gc>, game: Table<'gc>, sh: &Sh) {
         let mut sh = sh.borrow_mut();
         let u = live_unit(&sh.sim, i).map_err(|m| fail(c, m))?;
         let took = sh.sim.teleport(u, x, y);
+        record_sim(&mut sh, || replay::Command::Teleport { unit: u, x, y });
         s.replace(c, took);
         Ok(CallbackReturn::Return)
     });
