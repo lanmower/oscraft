@@ -4536,6 +4536,9 @@ impl ModHost {
     }
 
     pub fn advance(&mut self) -> Result<(), String> {
+        if replay::trace_on() && self.sh.borrow().sim.ticks() == 311 {
+            let _ = std::fs::write("/workspace/tmp/oscraft/beacon/state-host-pre312.bin", self.sh.borrow().sim.save_state());
+        }
         {
             let mut guard = self.sh.borrow_mut();
             let sh = &mut *guard;
@@ -4546,8 +4549,8 @@ impl ModHost {
             }
             if replay::trace_on() {
                 eprintln!("HOST_TICK {} {:016x}", sh.sim.ticks(), sh.sim.state_hash());
-                if sh.sim.ticks() == 3 {
-                    let _ = std::fs::write("/workspace/tmp/oscraft/beacon/state-host-t3.bin", sh.sim.save_state());
+                if sh.sim.ticks() == 311 {
+                    let _ = std::fs::write("/workspace/tmp/oscraft/beacon/state-host-t311.bin", sh.sim.save_state());
                 }
             }
         }

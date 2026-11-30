@@ -70,6 +70,9 @@ fn moba_mods_replay_to_the_mod_hosted_hashes() {
             eprintln!("REPLAY_STEP_ERROR tick {} {e:?}", fresh.ticks());
             return;
         }
+        if fresh.ticks() == 311 {
+            let _ = std::fs::write("/workspace/tmp/oscraft/beacon/state-replay-t311.bin", fresh.save_state());
+        }
         eprintln!("REPLAY_TICK {} {:016x}", fresh.ticks(), fresh.state_hash());
     }
 }
