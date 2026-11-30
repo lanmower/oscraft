@@ -50,5 +50,5 @@ fn a_mod_hosted_duel_replays_to_the_same_hashes_without_the_mods() {
     for _ in 0..TICKS {
         player.step(&mut fresh).expect("replay a tick without the mods");
     }
-    assert_eq!(fresh.state_hash(), host.sim().state_hash(), "the replay ends at the mod-hosted state");
+    assert_eq!(player.end_hash(), Some(fresh.state_hash()), "the replay ends at the mod-hosted state's last checkpoint");
 }
