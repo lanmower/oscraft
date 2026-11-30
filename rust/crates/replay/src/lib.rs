@@ -363,6 +363,14 @@ pub enum Command {
     SetAbilityCooldown { unit: usize, slot: usize, ticks: i32 },
     SetSpellBlock { unit: usize, ticks: u32 },
     SetUpgradeBit { unit: usize, bit: u32, on: bool },
+    DropGround { item: usize, count: u32, x: i32, y: i32 },
+    DropUnitItem { unit: usize, slot: usize, x: i32, y: i32 },
+    PickupGround { unit: usize, id: u32 },
+    RemoveGround { id: u32 },
+    SetGroundCount { id: u32, count: u32 },
+    SetItemCharges { unit: usize, slot: usize, count: u32 },
+    ReplaceItem { unit: usize, slot: usize, item: usize, count: u32 },
+    SetItemOwner { unit: usize, slot: usize, player: usize },
 }
 
 fn num<T: FromStr>(it: &mut SplitWhitespace) -> Option<T> {
@@ -787,6 +795,14 @@ impl Command {
                 true
             }
             Command::SetUpgradeBit { unit, bit, on } => sim.set_upgrade_bit(*unit, *bit, *on).is_ok(),
+            Command::DropGround { item, count, x, y } => sim.place_ground_item(*item, *count, *x, *y).is_ok(),
+            Command::DropUnitItem { unit, slot, x, y } => sim.drop_item_to_ground(*unit, *slot, *x, *y).is_ok(),
+            Command::PickupGround { unit, id } => sim.pickup_ground_item(*unit, *id).is_ok(),
+            Command::RemoveGround { id } => sim.remove_ground_item(*id).is_ok(),
+            Command::SetGroundCount { id, count } => sim.set_ground_item_count(*id, *count).is_ok(),
+            Command::SetItemCharges { unit, slot, count } => sim.set_item_charges(*unit, *slot, *count).is_ok(),
+            Command::ReplaceItem { unit, slot, item, count } => sim.replace_item(*unit, *slot, *item as u32 + 1, *count).is_ok(),
+            Command::SetItemOwner { unit, slot, player } => sim.set_item_owner(*unit, *slot, *player).is_ok(),
         }
     }
 
@@ -1245,6 +1261,53 @@ impl Command {
                 put(&mut o, u8::from(*on));
                 "ub"
             }
+            Command::DropGround { item, count, x, y } => {
+                put(&mut o, *item);
+                put(&mut o, *count);
+                put(&mut o, *x);
+                put(&mut o, *y);
+                "dp"
+            }
+            Command::DropUnitItem { unit, slot, x, y } => {
+                put(&mut o, *unit);
+                put(&mut o, *slot);
+                put(&mut o, *x);
+                put(&mut o, *y);
+                "dq"
+            }
+            Command::PickupGround { unit, id } => {
+                put(&mut o, *unit);
+                put(&mut o, *id);
+                "pg"
+            }
+            Command::RemoveGround { id } => {
+                put(&mut o, *id);
+                "rg"
+            }
+            Command::SetGroundCount { id, count } => {
+                put(&mut o, *id);
+                put(&mut o, *count);
+                "gc"
+            }
+            Command::SetItemCharges { unit, slot, count } => {
+                put(&mut o, *unit);
+                put(&mut o, *slot);
+                put(&mut o, *count);
+                "ic"
+            }
+            Command::ReplaceItem { unit, slot, item, count } => {
+                put(&mut o, *unit);
+                put(&mut o, *slot);
+                put(&mut o, *item);
+                put(&mut o, *count);
+                "ri"
+            }
+            Command::SetItemOwner { unit, slot, player } => {
+                put(&mut o, *unit);
+                put(&mut o, *slot);
+                put(&mut o, *player);
+                "io"
+            }
             Command::Respawn { unit, kind, player, x, y } => {
                 put(&mut o, unit);
                 put(&mut o, kind);
@@ -1352,6 +1415,14 @@ impl Command {
             "ac" => Command::SetAbilityCooldown { unit: num(it)?, slot: num(it)?, ticks: num(it)? },
             "sl" => Command::SetSpellBlock { unit: num(it)?, ticks: num(it)? },
             "ub" => Command::SetUpgradeBit { unit: num(it)?, bit: num(it)?, on: num::<u8>(it)? != 0 },
+            "dp" => Command::DropGround { item: num(it)?, count: num(it)?, x: num(it)?, y: num(it)? },
+            "dq" => Command::DropUnitItem { unit: num(it)?, slot: num(it)?, x: num(it)?, y: num(it)? },
+            "pg" => Command::PickupGround { unit: num(it)?, id: num(it)? },
+            "rg" => Command::RemoveGround { id: num(it)? },
+            "gc" => Command::SetGroundCount { id: num(it)?, count: num(it)? },
+            "ic" => Command::SetItemCharges { unit: num(it)?, slot: num(it)?, count: num(it)? },
+            "ri" => Command::ReplaceItem { unit: num(it)?, slot: num(it)?, item: num(it)?, count: num(it)? },
+            "io" => Command::SetItemOwner { unit: num(it)?, slot: num(it)?, player: num(it)? },
             "rn" => Command::Respawn { unit: num(it)?, kind: num(it)?, player: num(it)?, x: num(it)?, y: num(it)? },
             _ => return None,
         })
@@ -1988,6 +2059,14 @@ mod format_three_tests {
             Command::SetAbilityCooldown { unit: 1, slot: 2, ticks: 3 },
             Command::SetSpellBlock { unit: 1, ticks: 2 },
             Command::SetUpgradeBit { unit: 1, bit: 2, on: true },
+            Command::DropGround { item: 1, count: 2, x: 3, y: 4 },
+            Command::DropUnitItem { unit: 1, slot: 2, x: 3, y: 4 },
+            Command::PickupGround { unit: 1, id: 2 },
+            Command::RemoveGround { id: 3 },
+            Command::SetGroundCount { id: 3, count: 4 },
+            Command::SetItemCharges { unit: 1, slot: 2, count: 3 },
+            Command::ReplaceItem { unit: 1, slot: 2, item: 3, count: 4 },
+            Command::SetItemOwner { unit: 1, slot: 2, player: 3 },
         ];
         for verdict in verdicts { out.push(Command::Trade { verdict }); }
         out
