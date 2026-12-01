@@ -1520,6 +1520,7 @@ pub struct Recording {
     segments: Vec<Segment>,
     cmds: Vec<(u32, Command)>,
     checks: Vec<(u32, u64)>,
+    tail: Option<(u32, u64)>,
     inflight: VecDeque<(u32, Receiver<u64>)>,
     hasher: Option<Sender<(Sim, Sender<u64>)>>,
     outbox: VecDeque<Out>,
@@ -1555,6 +1556,7 @@ impl Recording {
             segments: vec![Segment::of(0, image, max_units, sim)],
             cmds: Vec::new(),
             checks: Vec::new(),
+            tail: None,
             inflight: VecDeque::new(),
             hasher: None,
             outbox: VecDeque::new(),
@@ -1685,6 +1687,7 @@ impl Recording {
             self.note(sim.ticks(), Command::Cadence { paths, vision });
         }
         sim.tick_with_cadence(paths, vision);
+        self.tail = Some((sim.ticks(), sim.state_hash()));
         self.checkpoint(sim);
     }
 
@@ -1744,7 +1747,8 @@ impl Recording {
 
     pub fn render(&mut self, sim: &Sim) -> String {
         self.settle(true);
-        self.render_to(Some((sim.ticks(), sim.state_hash())))
+        let last = self.tail.unwrap_or_else(|| (sim.ticks(), sim.state_hash()));
+        self.render_to(Some(last))
     }
 
     fn render_to(&self, last: Option<(u32, u64)>) -> String {
@@ -1871,6 +1875,7 @@ impl Recording {
             segments,
             cmds,
             checks,
+            tail: None,
             inflight: VecDeque::new(),
             hasher: None,
             outbox: VecDeque::new(),
