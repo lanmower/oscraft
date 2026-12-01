@@ -51,6 +51,8 @@ impl StrikeStamp {
     pub(crate) const NONE: StrikeStamp = StrikeStamp { target: -1, reach: -1, launch: -1, point: 0, land: -1 };
 }
 
+pub type MovementSeam = std::sync::Arc<dyn Fn(&mut Sim, usize, (i32, i32, i32, i32)) + Send + Sync>;
+
 #[derive(Clone)]
 pub struct Sim {
     pub(crate) grid: Grid,
@@ -218,6 +220,7 @@ pub struct Sim {
     pub(crate) log_len: usize,
     pub(crate) log_dropped: u64,
     pub(crate) in_tick: bool,
+    pub(crate) movement_seam: Option<MovementSeam>,
 
     pub(crate) bucket_n: Vec<u8>,
     pub(crate) bucket_idx: Vec<u32>,
@@ -431,6 +434,7 @@ impl Sim {
             log_len: 0,
             log_dropped: 0,
             in_tick: false,
+            movement_seam: None,
             m_caster: vec![-1; MISSILE_CAP],
             m_ability: vec![-1; MISSILE_CAP],
             m_target: vec![-1; MISSILE_CAP],

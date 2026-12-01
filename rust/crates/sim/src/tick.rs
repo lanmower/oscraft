@@ -125,19 +125,10 @@ impl Sim {
             }
             if self.order_kind[i] == ORDER_HOLD || self.engaged(i) || (self.swing_busy(i) && !self.strikes_on_move(i)) {
                 self.separate(i);
+            } else if let Some(seam) = self.movement_seam.clone() {
+                seam(self, i, before);
             } else {
-                self.attack_chase(i);
-                if !self.chasing(i) {
-                    self.walk_waypoint(i);
-                }
-                self.advance_follow(i);
-                self.route_for(i);
-                self.steer(i);
-                self.integrate(i);
-                self.advance_patrol(i);
-                if !self.turns_to_strike(i) {
-                    self.face_move(i, before.0, before.1);
-                }
+                self.step_movement(i, before);
             }
             if (self.pos_x[i], self.pos_y[i], self.tgt_x[i], self.tgt_y[i]) != before {
                 self.touch(i);
@@ -149,6 +140,25 @@ impl Sim {
         lap(System::Units, mark);
         self.in_tick = false;
         self.ticks = self.ticks.wrapping_add(1);
+    }
+
+    pub fn set_movement_seam(&mut self, seam: Option<crate::arrays::MovementSeam>) {
+        self.movement_seam = seam;
+    }
+
+    pub fn step_movement(&mut self, i: usize, before: (i32, i32, i32, i32)) {
+        self.attack_chase(i);
+        if !self.chasing(i) {
+            self.walk_waypoint(i);
+        }
+        self.advance_follow(i);
+        self.route_for(i);
+        self.steer(i);
+        self.integrate(i);
+        self.advance_patrol(i);
+        if !self.turns_to_strike(i) {
+            self.face_move(i, before.0, before.1);
+        }
     }
 
     pub(crate) fn tick_cooldowns(&mut self, i: usize) {
