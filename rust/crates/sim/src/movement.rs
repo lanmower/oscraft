@@ -58,7 +58,7 @@ impl Sim {
         }
     }
 
-    fn friendly_footprint_at(&self, i: usize, x: i32, y: i32) -> bool {
+    pub(crate) fn friendly_footprint_at(&self, i: usize, x: i32, y: i32) -> bool {
         let (gw, gh) = (self.grid.w as i32, self.grid.h as i32);
         let (cx, cy) = (cell_of(x), cell_of(y));
         for oy in -1..=1i32 {
@@ -90,7 +90,7 @@ impl Sim {
         self.paths.request(&self.grid, self.player[i] as i32, gx, gy)
     }
 
-    fn separation(&self, i: usize) -> (i32, i32) {
+    pub(crate) fn separation(&self, i: usize) -> (i32, i32) {
         let (gw, gh) = (self.grid.w as i32, self.grid.h as i32);
         let cx = cell_of(self.pos_x[i]);
         let cy = cell_of(self.pos_y[i]);
@@ -228,7 +228,7 @@ impl Sim {
         best
     }
 
-    fn clearance_kept(&self, radius: i32, from_x: i32, from_y: i32, to_x: i32, to_y: i32) -> bool {
+    pub(crate) fn clearance_kept(&self, radius: i32, from_x: i32, from_y: i32, to_x: i32, to_y: i32) -> bool {
         if radius <= 0 {
             return true;
         }

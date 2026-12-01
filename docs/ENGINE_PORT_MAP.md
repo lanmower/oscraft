@@ -31,3 +31,17 @@ A subsystem can only be checked by the hash if the rest of the sim runs unchange
 Proposed first step: movement. Steps: (1) add Sim::tick_without(subsystem) in oscraft (a skip set; default empty, so the replays and hashes are unchanged) and a test that the empty skip set changes nothing; (2) port movement.rs, point_move.rs, facing.rs and displace.rs into Bevy as systems over the same fields in fixed point; (3) in bevy, run the sim with movement skipped and the native movement step after each tick; (4) the duel, production and stress hashes must match at every tick.
 
 Pathing (pathfinding, astar, waypoints) is the second step, since movement reads it. Combat, vision and fog, attributes, and the hash follow, with the sim crate removed once nothing calls it.
+
+## Kinematics bridge (the sim's surface for native steer, integrate and face_move)
+
+rust/crates/sim/src/kin_api.rs: KinView, from Sim::kin(). Native kinematic functions receive a KinView (through the per-function seams KinematicSeams in arrays.rs). The surface is the complete list of reads, writes and sim-side helpers those functions use. It shrinks as the helpers move native.
+
+- Unit reads: pos, vel, tgt, radius, is_flying, is_blocked, order_kind, attack_order, dest_id, heading, turn_step.
+- Unit writes: set_pos, set_vel, set_tgt, set_blocked, set_order_kind.
+- Grid: grid_size, walkable (cell coordinates).
+- Flow field: cur_field, field_dir (pathing: moves to the pathing step).
+- Sim-side helpers (move native in the pathing and combat steps): effective_speed (status and spell state, combat step), rooted (status), separation (spatial buckets, combat step), friendly_footprint_at (spatial buckets), clearance_kept (grid), cell_has_room (cell occupancy).
+- Refusal and turning: refuse_cell_full (refusal log), turn_toward (heading state, combat step).
+- Pure: bearing_of (facing angle), isqrt64, cell_of.
+
+Witness: the replay crate's tests, the duel and production mod oracles and the stress recording are unchanged with the view present (no behaviour change).

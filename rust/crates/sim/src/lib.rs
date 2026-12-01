@@ -2,6 +2,8 @@ pub mod fixed;
 
 mod arrays;
 pub use arrays::{FaceSeam, KinematicSeams, MovementSeam, UnitSeam};
+mod kin_api;
+pub use kin_api::KinView;
 mod buffs;
 mod combat;
 mod filters;
