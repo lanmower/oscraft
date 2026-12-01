@@ -1,0 +1,2 @@
+research("forged_plate", "barracks", 100, 0, 240, effect("stat", p0=1, p1=2), applies_to=["army"])
+research("swift_legs", "barracks", 150, 0, 360, effect("stat", p0=3, p1=2), applies_to=["army"])

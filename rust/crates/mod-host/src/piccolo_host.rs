@@ -4027,9 +4027,13 @@ impl ModHost {
         }
         for (i, f) in self.live_hooks("on_action", |h| h.on_action.clone()) {
             let values = vec![Arg::Text(name.to_owned()), Arg::Json(args.clone()), Arg::State];
+            let before = self.recorded_count();
             if let Err(e) = self.call(&f, values) {
                 self.hook_failed(i, "on_action", &e);
             }
+            let module = self.modules[i].name.clone();
+            let issued = self.sh.borrow().recorder.as_ref().map_or_else(Vec::new, |r| r.commands_from(before));
+            self.module_log.extend(issued.into_iter().map(|(tick, line)| (tick, module.clone(), line)));
         }
         Ok(())
     }

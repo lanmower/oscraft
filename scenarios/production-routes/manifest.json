@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "name": "production-routes",
+  "version": "1.0.0",
+  "map": "map.osd",
+  "data": [
+    "0_names.osd",
+    "abilities.osd",
+    "behaviours.osd",
+    "economy.osd",
+    "map.osd",
+    "tuning.osd",
+    "units.osd",
+    "research.osd",
+    "units_extra.osd"
+  ],
+  "image": "production-routes.osdt",
+  "mods": [
+    "clock.lua",
+    "harvest.lua",
+    "economy_start.lua",
+    "production.lua",
+    "transport.lua",
+    "unit_rules.lua"
+  ],
+  "rules": "attr_rules.txt",
+  "tables": [],
+  "fixtures": [],
+  "ui": "ui.json",
+  "effects": "ui.json"
+}
