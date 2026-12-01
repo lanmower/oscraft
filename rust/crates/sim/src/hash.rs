@@ -77,11 +77,7 @@ impl Sim {
 }
 
 pub(crate) fn catalog_digest(cat: &Catalog, grid: &Grid) -> u64 {
-    let mut h = Fnv(0xcbf2_9ce4_8422_2325);
-    h.bytes(format!("{:?}", cat).as_bytes());
-    h.bytes(&grid.heights);
-    h.i32s(&[grid.height_step]);
-    h.0
+    crate::digest::catalog_digest(cat, grid)
 }
 
 impl Sim {

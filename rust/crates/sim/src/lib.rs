@@ -11,6 +11,7 @@ mod acquire;
 mod fog;
 mod fx;
 mod healers;
+mod digest;
 mod hash;
 mod loader;
 mod movement;
