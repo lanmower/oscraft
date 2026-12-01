@@ -331,7 +331,7 @@ impl Sim {
         h.u32s(&self.attributed.respawn_at);
         h.i32s(&self.attributed.gold);
         h.i32s(&self.attributed.mana_max);
-        h.bytes(format!("{:?}{:?}", self.attributed.rules, self.attributed.defs).as_bytes());
+        h.bytes(&crate::digest::attr_bytes(&self.attributed.rules, &self.attributed.defs));
         h.u64s(&[
             self.stats.deaths as u64,
             self.stats.vision_refreshes as u64,

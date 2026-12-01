@@ -2,6 +2,7 @@ use crate::pathfinding::Grid;
 use crate::loader::{Ability, Behaviour, Catalog, Channel, DamageFactor, Econ, Effect, Item, Name, NameLists, Placement, Prereq, Prop, Regen, Research, Skill, Start, Tune, Unit, UnitExt};
 use crate::spell::{AbilityExt, Mod, Scaled};
 use crate::waypoints::Route;
+use crate::attributes::{AttrDef, AttrRules};
 
 struct Canon(Vec<u8>);
 
@@ -376,4 +377,29 @@ pub(crate) fn catalog_digest(cat: &Catalog, grid: &Grid) -> u64 {
         h = (h ^ u64::from(b)).wrapping_mul(0x0000_0100_0000_01b3);
     }
     h
+}
+
+pub(crate) fn attr_bytes(rules: &AttrRules, defs: &[Option<AttrDef>]) -> Vec<u8> {
+    let mut c = Canon(Vec::new());
+    c.bool(rules.aggro_priority);
+    c.bool(rules.channel_damage_interrupt);
+    c.i32(rules.aggro_hold_s);
+    c.i32(rules.waypoint_reach_milli);
+    c.len(defs.len());
+    for d in defs {
+        match d {
+            None => c.u8(0),
+            Some(d) => {
+                c.u8(1);
+                c.u8(d.primary);
+                for &v in d.base.iter().chain(d.gain.iter()) {
+                    c.i32(v);
+                }
+                for v in [d.mana, d.mana_regen, d.hp_regen, d.armor, d.magic_resist, d.bat, d.damage] {
+                    c.i32(v);
+                }
+            }
+        }
+    }
+    c.0
 }
