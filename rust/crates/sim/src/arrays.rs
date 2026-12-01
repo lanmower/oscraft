@@ -52,6 +52,15 @@ impl StrikeStamp {
 }
 
 pub type MovementSeam = std::sync::Arc<dyn Fn(&mut Sim, usize, (i32, i32, i32, i32)) + Send + Sync>;
+pub type UnitSeam = std::sync::Arc<dyn Fn(&mut Sim, usize) + Send + Sync>;
+pub type FaceSeam = std::sync::Arc<dyn Fn(&mut Sim, usize, i32, i32) + Send + Sync>;
+
+#[derive(Clone, Default)]
+pub struct KinematicSeams {
+    pub steer: Option<UnitSeam>,
+    pub integrate: Option<UnitSeam>,
+    pub face_move: Option<FaceSeam>,
+}
 
 #[derive(Clone)]
 pub struct Sim {
@@ -221,6 +230,7 @@ pub struct Sim {
     pub(crate) log_dropped: u64,
     pub(crate) in_tick: bool,
     pub(crate) movement_seam: Option<MovementSeam>,
+    pub(crate) kinematic_seams: KinematicSeams,
 
     pub(crate) bucket_n: Vec<u8>,
     pub(crate) bucket_idx: Vec<u32>,
@@ -435,6 +445,7 @@ impl Sim {
             log_dropped: 0,
             in_tick: false,
             movement_seam: None,
+            kinematic_seams: KinematicSeams::default(),
             m_caster: vec![-1; MISSILE_CAP],
             m_ability: vec![-1; MISSILE_CAP],
             m_target: vec![-1; MISSILE_CAP],

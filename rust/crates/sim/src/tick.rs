@@ -153,12 +153,49 @@ impl Sim {
         }
         self.advance_follow(i);
         self.route_for(i);
-        self.steer(i);
-        self.integrate(i);
+        self.run_steer(i);
+        self.run_integrate(i);
         self.advance_patrol(i);
         if !self.turns_to_strike(i) {
-            self.face_move(i, before.0, before.1);
+            self.run_face_move(i, before.0, before.1);
         }
+    }
+
+    pub fn set_kinematic_seams(&mut self, seams: KinematicSeams) {
+        self.kinematic_seams = seams;
+    }
+
+    fn run_steer(&mut self, i: usize) {
+        match self.kinematic_seams.steer.clone() {
+            Some(seam) => seam(self, i),
+            None => self.steer(i),
+        }
+    }
+
+    fn run_integrate(&mut self, i: usize) {
+        match self.kinematic_seams.integrate.clone() {
+            Some(seam) => seam(self, i),
+            None => self.integrate(i),
+        }
+    }
+
+    fn run_face_move(&mut self, i: usize, px: i32, py: i32) {
+        match self.kinematic_seams.face_move.clone() {
+            Some(seam) => seam(self, i, px, py),
+            None => self.face_move(i, px, py),
+        }
+    }
+
+    pub fn steer_unit(&mut self, i: usize) {
+        self.steer(i);
+    }
+
+    pub fn integrate_unit(&mut self, i: usize) {
+        self.integrate(i);
+    }
+
+    pub fn face_unit(&mut self, i: usize, px: i32, py: i32) {
+        self.face_move(i, px, py);
     }
 
     pub(crate) fn tick_cooldowns(&mut self, i: usize) {

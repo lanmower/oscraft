@@ -1,6 +1,7 @@
 pub mod fixed;
 
 mod arrays;
+pub use arrays::{FaceSeam, KinematicSeams, MovementSeam, UnitSeam};
 mod buffs;
 mod combat;
 mod filters;
