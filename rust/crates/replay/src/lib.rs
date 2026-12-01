@@ -827,7 +827,7 @@ impl Command {
         }
     }
 
-    fn encode(&self) -> String {
+    pub fn encode(&self) -> String {
         let mut o = String::new();
         let code = match self {
             Command::Order { unit, x, y } => {
@@ -1725,6 +1725,10 @@ impl Recording {
 
     pub fn command_count(&self) -> usize {
         self.cmds.len()
+    }
+
+    pub fn commands_from(&self, from: usize) -> Vec<(u32, String)> {
+        self.cmds[from.min(self.cmds.len())..].iter().map(|(t, c)| (*t, c.encode())).collect()
     }
 
     pub fn rebase(&mut self, image: &str, max_units: usize, sim: &Sim) {

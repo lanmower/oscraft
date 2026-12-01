@@ -3860,6 +3860,7 @@ type Peers = Rc<RefCell<Vec<StashedTable>>>;
 type Registry = Rc<RefCell<std::collections::HashMap<String, Option<StashedTable>>>>;
 
 pub struct ModHost {
+    module_log: Vec<(u32, String, String)>,
     lua: RefCell<Lua>,
     sh: Sh,
     state: StashedTable,
@@ -3905,6 +3906,7 @@ impl ModHost {
             })),
             state,
             modules: Vec::new(),
+            module_log: Vec::new(),
             registry: Rc::new(RefCell::new(std::collections::HashMap::new())),
             peers: Rc::new(RefCell::new(Vec::new())),
             version: 0,
@@ -4783,6 +4785,14 @@ impl ModHost {
         }
     }
 
+    pub fn module_commands(&self) -> &[(u32, String, String)] {
+        &self.module_log
+    }
+
+    fn recorded_count(&self) -> usize {
+        self.sh.borrow().recorder.as_ref().map_or(0, |r| r.command_count())
+    }
+
     fn emit(&mut self, event: &str, args: Vec<Arg>) -> Result<(), String> {
         for (i, f) in self.live_hooks(event, |h| Some(h.emit.clone())) {
             #[cfg(feature = "fault-injection")]
@@ -4794,9 +4804,13 @@ impl ModHost {
             }
             let mut values = vec![Arg::Table(self.modules[i].handlers.clone()), Arg::Text(event.to_owned())];
             values.extend(args.iter().cloned());
+            let before = self.recorded_count();
             if let Err(e) = self.call(&f, values) {
                 self.hook_failed(i, event, &e);
             }
+            let name = self.modules[i].name.clone();
+            let issued = self.sh.borrow().recorder.as_ref().map_or_else(Vec::new, |r| r.commands_from(before));
+            self.module_log.extend(issued.into_iter().map(|(tick, line)| (tick, name.clone(), line)));
         }
         Ok(())
     }
