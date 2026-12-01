@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "name": "stress-routes",
+  "version": "1.0.0",
+  "map": "map.osd",
+  "data": [
+    "0_names.osd",
+    "abilities.osd",
+    "behaviours.osd",
+    "economy.osd",
+    "tuning.osd",
+    "units.osd",
+    "units_extra.osd",
+    "map.osd"
+  ],
+  "image": "stress-routes.osdt",
+  "mods": [],
+  "rules": "attr_rules.txt",
+  "tables": [],
+  "fixtures": [],
+  "ui": "ui.json",
+  "effects": "ui.json"
+}
