@@ -2245,7 +2245,8 @@ mod format_three_tests {
     }
 }
 
-
-
-
-
+pub fn decode_command_line(line: &str) -> Option<Command> {
+    let mut it = line.split_whitespace();
+    let code = it.next()?;
+    Command::decode(code, &mut it)
+}
