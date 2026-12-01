@@ -94,6 +94,7 @@ fn write_the_production_mod_hosted_oracle() {
     std::fs::write(out.join(REPLAY), text).expect("write the replay");
     std::fs::write(out.join(HASHES), table).expect("write the hash table");
     std::fs::write(out.join(MODULES), modules).expect("write the module log");
+    std::fs::write(pack_dir().join("production-routes.osdt"), build_image(&pack_dir()).expect("build the image")).expect("write the image");
 }
 
 #[test]
