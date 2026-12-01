@@ -30,7 +30,21 @@ fn check(dir: &str, seams: bool) -> usize {
             c.fetch_add(1, Ordering::Relaxed);
             sim.face_unit(i, px, py);
         });
-        sim.set_kinematic_seams(KinematicSeams { steer: Some(steer), integrate: Some(integrate), face_move: Some(face) });
+        let route: UnitSeam = {
+            let d = calls.clone();
+            Arc::new(move |sim, i| {
+                d.fetch_add(1, Ordering::Relaxed);
+                sim.route_for_unit(i);
+            })
+        };
+        let walk: UnitSeam = {
+            let e = calls.clone();
+            Arc::new(move |sim, i| {
+                e.fetch_add(1, Ordering::Relaxed);
+                sim.walk_waypoint_unit(i);
+            })
+        };
+        sim.set_kinematic_seams(KinematicSeams { steer: Some(steer), integrate: Some(integrate), face_move: Some(face), route_for: Some(route), walk_waypoint: Some(walk) });
     }
     let rec = Recording::parse(&replay).expect("parse");
     let mut player = Replayer::new(rec, &sim).expect("start");

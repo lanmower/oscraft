@@ -60,6 +60,8 @@ pub struct KinematicSeams {
     pub steer: Option<UnitSeam>,
     pub integrate: Option<UnitSeam>,
     pub face_move: Option<FaceSeam>,
+    pub route_for: Option<UnitSeam>,
+    pub walk_waypoint: Option<UnitSeam>,
 }
 
 #[derive(Clone)]

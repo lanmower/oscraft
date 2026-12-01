@@ -149,10 +149,10 @@ impl Sim {
     pub fn step_movement(&mut self, i: usize, before: (i32, i32, i32, i32)) {
         self.attack_chase(i);
         if !self.chasing(i) {
-            self.walk_waypoint(i);
+            self.run_walk_waypoint(i);
         }
         self.advance_follow(i);
-        self.route_for(i);
+        self.run_route_for(i);
         self.run_steer(i);
         self.run_integrate(i);
         self.advance_patrol(i);
@@ -163,6 +163,28 @@ impl Sim {
 
     pub fn set_kinematic_seams(&mut self, seams: KinematicSeams) {
         self.kinematic_seams = seams;
+    }
+
+    fn run_route_for(&mut self, i: usize) {
+        match self.kinematic_seams.route_for.clone() {
+            Some(seam) => seam(self, i),
+            None => self.route_for(i),
+        }
+    }
+
+    fn run_walk_waypoint(&mut self, i: usize) {
+        match self.kinematic_seams.walk_waypoint.clone() {
+            Some(seam) => seam(self, i),
+            None => self.walk_waypoint(i),
+        }
+    }
+
+    pub fn route_for_unit(&mut self, i: usize) {
+        self.route_for(i);
+    }
+
+    pub fn walk_waypoint_unit(&mut self, i: usize) {
+        self.walk_waypoint(i);
     }
 
     fn run_steer(&mut self, i: usize) {

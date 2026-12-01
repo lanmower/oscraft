@@ -84,7 +84,7 @@ impl Sim {
         false
     }
 
-    fn route_slot(&mut self, i: usize) -> usize {
+    pub(crate) fn route_slot(&mut self, i: usize) -> usize {
         let gx = fixed::round(self.tgt_x[i]);
         let gy = fixed::round(self.tgt_y[i]);
         self.paths.request(&self.grid, self.player[i] as i32, gx, gy)
