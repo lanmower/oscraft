@@ -4207,11 +4207,14 @@ impl ModHost {
                 let fallback = Callback::from_fn(&ctx, move |c, _, mut s| {
                     guard_native(c, || {
                         let key = s.get(1);
+                        let is_hook = matches!(key, Value::String(name) if HOOK_KEYS.iter().any(|h| h.as_bytes() == name.as_bytes()));
                         let mut found = Value::Nil;
-                        for peer in peers.borrow().iter() {
-                            found = c.fetch(peer).get(c, key);
-                            if !found.is_nil() {
-                                break;
+                        if !is_hook {
+                            for peer in peers.borrow().iter() {
+                                found = c.fetch(peer).get(c, key);
+                                if !found.is_nil() {
+                                    break;
+                                }
                             }
                         }
                         s.replace(c, found);
