@@ -1,0 +1,436 @@
+{
+  "pack": "scenarios/moba",
+  "trials": 12,
+  "steps": {
+    "mode": true,
+    "claim": true,
+    "fill": "Fill with bots",
+    "ready": "Ready",
+    "start": "Start match",
+    "phase": "live",
+    "lock": "true"
+  },
+  "heroId": 127,
+  "onehand": {
+    "enabled": false,
+    "item": null
+  },
+  "frames": {
+    "n": 2590,
+    "maxMs": 1779.1000000014901,
+    "over50": 1060,
+    "over100": 291
+  },
+  "arms": {
+    "off": {
+      "arrow": {
+        "stats": {
+          "n": 12,
+          "mean": 24.916666666666668,
+          "p50": 34.900000002235174,
+          "p90": 45.599999997764826,
+          "max": 53.30000000074506,
+          "min": 3.300000000745058
+        },
+        "moved": 12,
+        "samples": [
+          {
+            "key": "ArrowRight",
+            "inputAt": 12192.79999999702,
+            "eventAt": 12195.199999999255,
+            "motionAt": 12246.099999997765,
+            "lagMs": 53.30000000074506
+          },
+          {
+            "key": "ArrowLeft",
+            "inputAt": 14322.5,
+            "eventAt": 14323.599999997765,
+            "motionAt": 14338.199999999255,
+            "lagMs": 15.699999999254942
+          },
+          {
+            "key": "ArrowRight",
+            "inputAt": 16462.099999997765,
+            "eventAt": 16493.699999999255,
+            "motionAt": 16497.89999999851,
+            "lagMs": 35.80000000074506
+          },
+          {
+            "key": "ArrowLeft",
+            "inputAt": 18651,
+            "eventAt": 18690,
+            "motionAt": 18696.599999997765,
+            "lagMs": 45.599999997764826
+          },
+          {
+            "key": "ArrowRight",
+            "inputAt": 20831.199999999255,
+            "eventAt": 20865.29999999702,
+            "motionAt": 20868.79999999702,
+            "lagMs": 37.599999997764826
+          },
+          {
+            "key": "ArrowLeft",
+            "inputAt": 23056.099999997765,
+            "eventAt": 23062.599999997765,
+            "motionAt": 23061.79999999702,
+            "lagMs": 5.699999999254942
+          },
+          {
+            "key": "ArrowRight",
+            "inputAt": 25215.599999997765,
+            "eventAt": 25246.89999999851,
+            "motionAt": 25250.5,
+            "lagMs": 34.900000002235174
+          },
+          {
+            "key": "ArrowLeft",
+            "inputAt": 27397.79999999702,
+            "eventAt": 27398.79999999702,
+            "motionAt": 27403.099999997765,
+            "lagMs": 5.300000000745058
+          },
+          {
+            "key": "ArrowRight",
+            "inputAt": 29656.29999999702,
+            "eventAt": 29661,
+            "motionAt": 29660.29999999702,
+            "lagMs": 4
+          },
+          {
+            "key": "ArrowLeft",
+            "inputAt": 31830.599999997765,
+            "eventAt": 31832.099999997765,
+            "motionAt": 31848.5,
+            "lagMs": 17.900000002235174
+          },
+          {
+            "key": "ArrowRight",
+            "inputAt": 34058.099999997765,
+            "eventAt": 34062.099999997765,
+            "motionAt": 34061.39999999851,
+            "lagMs": 3.300000000745058
+          },
+          {
+            "key": "ArrowLeft",
+            "inputAt": 36271.199999999255,
+            "eventAt": 36307.599999997765,
+            "motionAt": 36311.099999997765,
+            "lagMs": 39.899999998509884
+          }
+        ]
+      },
+      "stick": {
+        "stats": {
+          "n": 12,
+          "mean": 61.75833333376795,
+          "p50": 63.80000000074506,
+          "p90": 100.69999999925494,
+          "max": 124.5,
+          "min": 4.700000002980232
+        },
+        "moved": 12,
+        "samples": [
+          {
+            "x": 1,
+            "inputAt": 38563.79999999702,
+            "motionAt": 38568.5,
+            "lagMs": 4.700000002980232
+          },
+          {
+            "x": -1,
+            "inputAt": 40895.29999999702,
+            "motionAt": 40953.699999999255,
+            "lagMs": 58.400000002235174
+          },
+          {
+            "x": 1,
+            "inputAt": 43161.89999999851,
+            "motionAt": 43220.099999997765,
+            "lagMs": 58.19999999925494
+          },
+          {
+            "x": -1,
+            "inputAt": 45525.39999999851,
+            "motionAt": 45531.79999999702,
+            "lagMs": 6.399999998509884
+          },
+          {
+            "x": 1,
+            "inputAt": 48300.099999997765,
+            "motionAt": 48357.699999999255,
+            "lagMs": 57.600000001490116
+          },
+          {
+            "x": -1,
+            "inputAt": 50715.29999999702,
+            "motionAt": 50772.599999997765,
+            "lagMs": 57.30000000074506
+          },
+          {
+            "x": 1,
+            "inputAt": 53084.699999999255,
+            "motionAt": 53148.5,
+            "lagMs": 63.80000000074506
+          },
+          {
+            "x": -1,
+            "inputAt": 55631.199999999255,
+            "motionAt": 55701.099999997765,
+            "lagMs": 69.89999999850988
+          },
+          {
+            "x": 1,
+            "inputAt": 58139.099999997765,
+            "motionAt": 58239.79999999702,
+            "lagMs": 100.69999999925494
+          },
+          {
+            "x": -1,
+            "inputAt": 60720.5,
+            "motionAt": 60791.39999999851,
+            "lagMs": 70.89999999850988
+          },
+          {
+            "x": 1,
+            "inputAt": 63224.79999999702,
+            "motionAt": 63293.5,
+            "lagMs": 68.70000000298023
+          },
+          {
+            "x": -1,
+            "inputAt": 65647.29999999702,
+            "motionAt": 65771.79999999702,
+            "lagMs": 124.5
+          }
+        ]
+      }
+    },
+    "on": {
+      "arrow": {
+        "stats": {
+          "n": 12,
+          "mean": 91.82499999987583,
+          "p50": 73.09999999776483,
+          "p90": 147.09999999776483,
+          "max": 157.59999999776483,
+          "min": 65.80000000074506
+        },
+        "moved": 12,
+        "samples": [
+          {
+            "key": "ArrowRight",
+            "inputAt": 68961.5,
+            "eventAt": 69029.69999999925,
+            "motionAt": 69034.59999999776,
+            "lagMs": 73.09999999776483
+          },
+          {
+            "key": "ArrowLeft",
+            "inputAt": 71495.5,
+            "eventAt": 71562.69999999925,
+            "motionAt": 71566,
+            "lagMs": 70.5
+          },
+          {
+            "key": "ArrowRight",
+            "inputAt": 74059,
+            "eventAt": 74158.09999999776,
+            "motionAt": 74162.5,
+            "lagMs": 103.5
+          },
+          {
+            "key": "ArrowLeft",
+            "inputAt": 76663.09999999776,
+            "eventAt": 76729.5,
+            "motionAt": 76733.29999999702,
+            "lagMs": 70.19999999925494
+          },
+          {
+            "key": "ArrowRight",
+            "inputAt": 79231.5,
+            "eventAt": 79298.89999999851,
+            "motionAt": 79302.69999999925,
+            "lagMs": 71.19999999925494
+          },
+          {
+            "key": "ArrowLeft",
+            "inputAt": 81714.29999999702,
+            "eventAt": 81784.29999999702,
+            "motionAt": 81788.79999999702,
+            "lagMs": 74.5
+          },
+          {
+            "key": "ArrowRight",
+            "inputAt": 84247.29999999702,
+            "eventAt": 84370,
+            "motionAt": 84374,
+            "lagMs": 126.70000000298023
+          },
+          {
+            "key": "ArrowLeft",
+            "inputAt": 87046.69999999925,
+            "eventAt": 87200.09999999776,
+            "motionAt": 87204.29999999702,
+            "lagMs": 157.59999999776483
+          },
+          {
+            "key": "ArrowRight",
+            "inputAt": 89630.09999999776,
+            "eventAt": 89696.89999999851,
+            "motionAt": 89700.89999999851,
+            "lagMs": 70.80000000074506
+          },
+          {
+            "key": "ArrowLeft",
+            "inputAt": 92949.5,
+            "eventAt": 93089.09999999776,
+            "motionAt": 93096.59999999776,
+            "lagMs": 147.09999999776483
+          },
+          {
+            "key": "ArrowRight",
+            "inputAt": 95539.29999999702,
+            "eventAt": 95601.19999999925,
+            "motionAt": 95605.09999999776,
+            "lagMs": 65.80000000074506
+          },
+          {
+            "key": "ArrowLeft",
+            "inputAt": 98187.79999999702,
+            "eventAt": 98255.09999999776,
+            "motionAt": 98258.69999999925,
+            "lagMs": 70.90000000223517
+          }
+        ]
+      },
+      "stick": {
+        "stats": {
+          "n": 12,
+          "mean": 138.77499999975166,
+          "p50": 72.5,
+          "p90": 164,
+          "max": 687.5,
+          "min": 65.30000000074506
+        },
+        "moved": 12,
+        "samples": [
+          {
+            "x": 1,
+            "inputAt": 100654.19999999925,
+            "motionAt": 100818.19999999925,
+            "lagMs": 164
+          },
+          {
+            "x": -1,
+            "inputAt": 103291.69999999925,
+            "motionAt": 103422.29999999702,
+            "lagMs": 130.59999999776483
+          },
+          {
+            "x": 1,
+            "inputAt": 105788.29999999702,
+            "motionAt": 105853.59999999776,
+            "lagMs": 65.30000000074506
+          },
+          {
+            "x": -1,
+            "inputAt": 108255.79999999702,
+            "motionAt": 108387.29999999702,
+            "lagMs": 131.5
+          },
+          {
+            "x": 1,
+            "inputAt": 110787.5,
+            "motionAt": 110860.29999999702,
+            "lagMs": 72.79999999701977
+          },
+          {
+            "x": -1,
+            "inputAt": 113354.79999999702,
+            "motionAt": 113422.39999999851,
+            "lagMs": 67.60000000149012
+          },
+          {
+            "x": 1,
+            "inputAt": 115807.39999999851,
+            "motionAt": 116494.89999999851,
+            "lagMs": 687.5
+          },
+          {
+            "x": -1,
+            "inputAt": 118485.19999999925,
+            "motionAt": 118552.69999999925,
+            "lagMs": 67.5
+          },
+          {
+            "x": 1,
+            "inputAt": 121019.19999999925,
+            "motionAt": 121087,
+            "lagMs": 67.80000000074506
+          },
+          {
+            "x": -1,
+            "inputAt": 123455,
+            "motionAt": 123527.09999999776,
+            "lagMs": 72.09999999776483
+          },
+          {
+            "x": 1,
+            "inputAt": 125974.09999999776,
+            "motionAt": 126040.19999999925,
+            "lagMs": 66.10000000149012
+          },
+          {
+            "x": -1,
+            "inputAt": 128463.89999999851,
+            "motionAt": 128536.39999999851,
+            "lagMs": 72.5
+          }
+        ]
+      }
+    }
+  },
+  "events": [
+    "console.log [boot] game",
+    "console.log [hmr] listening for changes from the dev server (pushed, not polled)",
+    "log error network Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:44425/scenarios/moba/bundle/moba.modules.json",
+    "log error network Failed to load resource: the server responded with a status of 404 (Not Found) http://127.0.0.1:44425/__hmr",
+    "console.log [hmr] no dev server channel here; hot reload is off",
+    "console.log [boot] world",
+    "console.log [play] loading world assets",
+    "console.log [play] snapshot: none stored, starting fresh",
+    "console.log [play] hosting",
+    "console.log [play] joined",
+    "log warning rendering [.WebGL-0x3a4001dac00] GL_INVALID_OPERATION: invalid mailbox name. http://127.0.0.1:44425/js/client/play.html?ci=1&host=1&ns=lag&pack=scenarios%2Fmoba#match-lag",
+    "log warning rendering [.WebGL-0x3a4001dac00] GL_INVALID_OPERATION: texture is not a shared image http://127.0.0.1:44425/js/client/play.html?ci=1&host=1&ns=lag&pack=scenarios%2Fmoba#match-lag",
+    "log warning rendering [.WebGL-0x3a4001dac00] GL_INVALID_OPERATION: invalid mailbox name. http://127.0.0.1:44425/js/client/play.html?ci=1&host=1&ns=lag&pack=scenarios%2Fmoba#match-lag",
+    "log warning rendering [.WebGL-0x3a4001dac00] GL_INVALID_OPERATION: texture is not a shared image http://127.0.0.1:44425/js/client/play.html?ci=1&host=1&ns=lag&pack=scenarios%2Fmoba#match-lag",
+    "log warning rendering [.WebGL-0x3a4001dac00] GL_INVALID_OPERATION: texture is not a shared image http://127.0.0.1:44425/js/client/play.html?ci=1&host=1&ns=lag&pack=scenarios%2Fmoba#match-lag",
+    "log warning rendering [.WebGL-0x3a4001dac00] GL_INVALID_OPERATION: invalid mailbox name. http://127.0.0.1:44425/js/client/play.html?ci=1&host=1&ns=lag&pack=scenarios%2Fmoba#match-lag",
+    "log warning rendering [.WebGL-0x3a4001dac00] GL_INVALID_OPERATION: texture is not a shared image http://127.0.0.1:44425/js/client/play.html?ci=1&host=1&ns=lag&pack=scenarios%2Fmoba#match-lag",
+    "log warning rendering [.WebGL-0x3a4001dac00] GL_INVALID_OPERATION: texture is not a shared image http://127.0.0.1:44425/js/client/play.html?ci=1&host=1&ns=lag&pack=scenarios%2Fmoba#match-lag",
+    "log warning rendering [.WebGL-0x3a4001dac00] GL_INVALID_OPERATION: invalid mailbox name. http://127.0.0.1:44425/js/client/play.html?ci=1&host=1&ns=lag&pack=scenarios%2Fmoba#match-lag",
+    "log warning rendering [.WebGL-0x3a4001dac00] GL_INVALID_OPERATION: texture is not a shared image http://127.0.0.1:44425/js/client/play.html?ci=1&host=1&ns=lag&pack=scenarios%2Fmoba#match-lag",
+    "log warning rendering [.WebGL-0x3a4001dac00] GL_INVALID_OPERATION: texture is not a shared image http://127.0.0.1:44425/js/client/play.html?ci=1&host=1&ns=lag&pack=scenarios%2Fmoba#match-lag",
+    "log warning rendering [.WebGL-0x3a4001dac00] GL_INVALID_OPERATION: invalid mailbox name. http://127.0.0.1:44425/js/client/play.html?ci=1&host=1&ns=lag&pack=scenarios%2Fmoba#match-lag",
+    "log warning rendering [.WebGL-0x3a4001dac00] GL_INVALID_OPERATION: texture is not a shared image http://127.0.0.1:44425/js/client/play.html?ci=1&host=1&ns=lag&pack=scenarios%2Fmoba#match-lag",
+    "log warning rendering [.WebGL-0x3a4001dac00] GL_INVALID_OPERATION: texture is not a shared image http://127.0.0.1:44425/js/client/play.html?ci=1&host=1&ns=lag&pack=scenarios%2Fmoba#match-lag",
+    "log warning rendering [.WebGL-0x3a4001dac00] GL_INVALID_OPERATION: invalid mailbox name. http://127.0.0.1:44425/js/client/play.html?ci=1&host=1&ns=lag&pack=scenarios%2Fmoba#match-lag",
+    "log warning rendering [.WebGL-0x3a4001dac00] GL_INVALID_OPERATION: texture is not a shared image http://127.0.0.1:44425/js/client/play.html?ci=1&host=1&ns=lag&pack=scenarios%2Fmoba#match-lag",
+    "log warning rendering [.WebGL-0x3a4001dac00] GL_INVALID_OPERATION: texture is not a shared image http://127.0.0.1:44425/js/client/play.html?ci=1&host=1&ns=lag&pack=scenarios%2Fmoba#match-lag",
+    "log warning rendering [.WebGL-0x3a4001dac00] GL_INVALID_OPERATION: texture is not a shared image http://127.0.0.1:44425/js/client/play.html?ci=1&host=1&ns=lag&pack=scenarios%2Fmoba#match-lag",
+    "console.log [play] local preview",
+    "log warning other The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio http://127.0.0.1:44425/js/client/audio.js",
+    "log warning other The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio http://127.0.0.1:44425/js/client/audio.js",
+    "log warning other The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio http://127.0.0.1:44425/js/client/audio.js",
+    "log warning other The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio http://127.0.0.1:44425/js/client/audio.js",
+    "console.log [play] match starting",
+    "log warning other The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio http://127.0.0.1:44425/js/client/audio.js",
+    "console.log [gate] warm-up: terrain 1, prop meshes 65, unit meshes 758, effects yes, 37 frames, 588 ms",
+    "console.log [gate] ready: heroes 8 ms, total 3463 ms",
+    "console.log [gate] live (every seat ready) after 3464 ms",
+    "log warning other The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio http://127.0.0.1:44425/js/client/audio.js",
+    "log warning other The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://developer.chrome.com/blog/autoplay/#web_audio http://127.0.0.1:44425/js/client/audio.js"
+  ]
+}

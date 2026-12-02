@@ -1,0 +1,41 @@
+{
+  "candidate": "hero_run.js REORDER_S 0.25 -> 0.125",
+  "rule": "adopt if every motion is no worse at p50 (both arms)",
+  "decision": "not adopted: REORDER_S stays 0.25",
+  "motions": {
+    "arrows, prediction off": {
+      "base_p50": 11.3,
+      "tuned_p50": 34.9,
+      "base_p90": 47.9,
+      "tuned_p90": 45.6,
+      "worse_p50": true
+    },
+    "stick, prediction off": {
+      "base_p50": 65.8,
+      "tuned_p50": 63.8,
+      "base_p90": 132.5,
+      "tuned_p90": 100.7,
+      "worse_p50": false
+    },
+    "arrows, prediction on": {
+      "base_p50": 74.4,
+      "tuned_p50": 73.1,
+      "base_p90": 135.4,
+      "tuned_p90": 147.1,
+      "worse_p50": false
+    },
+    "stick, prediction on": {
+      "base_p50": 104.3,
+      "tuned_p50": 72.5,
+      "base_p90": 133.3,
+      "tuned_p90": 164,
+      "worse_p50": false
+    }
+  },
+  "runs": {
+    "base": "lag-base-reorder-0.25.json",
+    "tuned": "lag-tuned-reorder-0.125.json"
+  },
+  "window": "/workspace/tmp/oscraft/controls/tuning-result.txt (TUNING_DONE 17:45:29)",
+  "caveat": "12 trials per motion per arm on swiftshader; per-frame gaps are over 100 ms, so each p50 is quantised to frame times. The arrow regression and the stick p90 changes are in the same run and are not separated from that noise."
+}
