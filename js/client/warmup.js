@@ -10,8 +10,6 @@ const BLACK = [0, 0, 0];
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
 export async function runWarmup(scene, { renderer, background, cancelled, onProgress = () => {}, now = () => performance.now() }) {
-  const gl = renderer.gl;
-  const pixel = new Uint8Array(4);
   const [x, y, z] = renderer.camera.target;
   const at = translation(x, y, z);
   const one = { matrices: at, count: 1, dirty: true };
@@ -32,7 +30,6 @@ export async function runWarmup(scene, { renderer, background, cancelled, onProg
 
   function finishFrame() {
     renderer.endFrame();
-    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
   }
 
   const t0 = now();
