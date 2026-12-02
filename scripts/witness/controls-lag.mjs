@@ -177,7 +177,7 @@ try {
   await cdp.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
   const url = "http://127.0.0.1:" + server.address().port + "/js/client/play.html?" + new URLSearchParams({ ci: 1, host: 1, ns: "lag", pack: PACK }) + "#match-lag";
   await cdp.send("Page.navigate", { url });
-  await waitFor("the world", () => cdp.evaluate("document.body.dataset.worldBuilt === '1' && typeof window.oscraft?.lobby === 'function'").catch(() => false), DEADLINE.world);
+  await waitFor("the world", () => cdp.evaluate("typeof window.__ciShown === 'function' && typeof window.oscraft?.lobby === 'function'").catch(() => false), DEADLINE.world);
   const steps = {};
   steps.mode = await cdp.evaluate("window.oscraft.lobby('mode', { code: 'ap' })");
   steps.claim = await cdp.evaluate("window.oscraft.lobby('claim', { slot: 0 })");
