@@ -163,15 +163,23 @@ try {
   server = await serve();
   const port = 9500 + Math.floor(Math.random() * 1000);
   profile = fs.mkdtempSync(path.join(os.tmpdir(), "oscraft-lag-"));
-  const chromium = process.env.CHROMIUM_PATH ?? "/usr/bin/chromium";
+  const chromium = process.env.CHROMIUM_PATH ?? "/usr/bin/chromium-browser";
+  const chromiumLog = path.join(profile, "chromium.log");
+  const chromiumOut = fs.openSync(chromiumLog, "w");
   child = spawn(chromium, [
     "--user-data-dir=" + profile, "--remote-debugging-port=" + port, "--remote-debugging-address=127.0.0.1",
     "--no-first-run", "--no-default-browser-check", "--no-sandbox", "--disable-dev-shm-usage",
     "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist",
     ...(process.env.CHROMIUM_EXTRA_FLAGS ?? "").split(" ").filter(Boolean),
     "about:blank",
-  ], { stdio: "ignore", detached: true });
-  cdp = await connect(port, events);
+  ], { stdio: ["ignore", chromiumOut, chromiumOut], detached: true });
+  child.on("exit", (code, signal) => events.push("chromium exited code " + code + " signal " + signal));
+  try {
+    cdp = await connect(port, events);
+  } catch (err) {
+    const tail = fs.existsSync(chromiumLog) ? fs.readFileSync(chromiumLog, "utf8").split("\n").slice(-30).join("\n") : "(no log)";
+    throw new Error(err.message + ": looked for the DevTools endpoint at http://127.0.0.1:" + port + "/json/list; binary " + chromium + " exists=" + fs.existsSync(chromium) + "; child exit=" + (child.exitCode ?? "running") + "; chromium log tail:\n" + tail);
+  }
   await cdp.send("Page.enable");
   await cdp.send("Runtime.enable");
   await cdp.send("Log.enable");
