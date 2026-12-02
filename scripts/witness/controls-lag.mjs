@@ -69,7 +69,7 @@ async function connect(port, events) {
     const msg = JSON.parse(event.data);
     if (msg.method === "Runtime.exceptionThrown") { events.push("exception " + (msg.params.exceptionDetails.exception?.description ?? "")); return; }
     if (msg.method === "Log.entryAdded") { events.push("log " + msg.params.entry.level + " " + msg.params.entry.source + " " + msg.params.entry.text.slice(0, 200) + " " + (msg.params.entry.url ?? "")); return; }
-    if (msg.method === "Runtime.consoleAPICalled" && msg.params.type === "error") { events.push("console.error " + msg.params.args.map((a) => a.value ?? a.description ?? "").join(" ").slice(0, 300)); return; }
+    if (msg.method === "Runtime.consoleAPICalled") { events.push("console." + msg.params.type + " " + msg.params.args.map((a) => a.value ?? a.description ?? "").join(" ").slice(0, 300)); return; }
     const waiter = pending.get(msg.id);
     if (!waiter) return;
     pending.delete(msg.id);
@@ -179,12 +179,24 @@ try {
   await cdp.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
   const url = "http://127.0.0.1:" + server.address().port + "/js/client/play.html?" + new URLSearchParams({ ci: 1, host: 1, ns: "lag", pack: PACK }) + "#match-lag";
   await cdp.send("Page.navigate", { url });
-  try {
-    await waitFor("the world", () => cdp.evaluate("typeof window.__ciShown === 'function' && typeof window.oscraft?.lobby === 'function'").catch(() => false), DEADLINE.world);
-  } catch (err) {
-    const dump = await cdp.evaluate("JSON.stringify({ href: location.href, ready: document.readyState, title: document.title, ci: new URLSearchParams(location.search).get('ci'), shown: typeof window.__ciShown, lobby: typeof window.oscraft?.lobby, scripts: [...document.scripts].map((s) => s.src || s.type).slice(0, 30), body: document.body ? document.body.innerText.slice(0, 400) : null })").catch((e) => "dump failed: " + e.message);
-    console.error("world state " + dump);
-    throw err;
+  const worldDeadline = Date.now() + DEADLINE.world;
+  let printed = 0;
+  const worldReport = async (label) => {
+    const url = await cdp.send("Page.getFrameTree", {}, 4000).then((r) => r.frameTree.frame.url).catch((e) => "frameTree failed: " + e.message);
+    const page = await cdp.evaluate("JSON.stringify({ href: location.href, ready: document.readyState, shown: typeof window.__ciShown, lobby: typeof window.oscraft?.lobby, phase: document.body ? document.body.dataset.phase ?? null : null })", 4000).catch((e) => "evaluate failed: " + e.message);
+    console.error("[world " + label + " " + new Date().toISOString() + "] frame " + url + " page " + page);
+    for (const line of events.slice(printed)) console.error("  " + line);
+    printed = events.length;
+  };
+  for (;;) {
+    const ready = await cdp.evaluate("typeof window.__ciShown === 'function' && typeof window.oscraft?.lobby === 'function'", 4000).catch(() => false);
+    if (ready === true) break;
+    if (Date.now() > worldDeadline) {
+      await worldReport("timeout");
+      throw new Error("timed out waiting for the world");
+    }
+    await worldReport("wait");
+    await sleep(5000);
   }
   const steps = {};
   steps.mode = await cdp.evaluate("window.oscraft.lobby('mode', { code: 'ap' })");
