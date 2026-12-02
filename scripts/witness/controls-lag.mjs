@@ -80,7 +80,7 @@ async function connect(port, events) {
     pending.set(id, { resolve, reject });
     ws.send(JSON.stringify({ id, method, params }));
   }), ms, "CDP " + method);
-  const evaluate = async (expression, ms = DEADLINE.call) => {
+  const evaluate = async (expression, ms = 8000) => {
     const r = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true }, ms);
     if (r.exceptionDetails) throw new Error((r.exceptionDetails.exception?.description ?? r.exceptionDetails.text) + " (" + expression.slice(0, 80) + ")");
     return r.result.value;
@@ -187,6 +187,14 @@ try {
   await cdp.send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
   const url = "http://127.0.0.1:" + server.address().port + "/js/client/play.html?" + new URLSearchParams({ ci: 1, host: 1, ns: "lag", pack: PACK }) + "#match-lag";
   await cdp.send("Page.navigate", { url });
+  await waitFor("the page to answer", async () => {
+    const answered = await cdp.evaluate("1 + 1", 4000).then((v) => v === 2).catch(() => false);
+    if (!answered) {
+      const frame = await cdp.send("Page.getFrameTree", {}, 4000).then((r) => r.frameTree.frame.url).catch((e) => "frameTree failed: " + e.message);
+      console.error("[page not answering " + new Date().toISOString() + "] frame " + frame + " events " + events.slice(-5).join(" | "));
+    }
+    return answered;
+  }, 90000);
   const worldDeadline = Date.now() + DEADLINE.world;
   let printed = 0;
   const worldReport = async (label) => {
