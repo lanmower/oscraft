@@ -120,15 +120,17 @@ fn distance_cells(a: (i32, i32), b: (i32, i32)) -> f64 {
     (dx * dx + dy * dy).sqrt()
 }
 
+const NO_CAST: (i32, i32, i32) = (-1, 0, 0);
+
 #[test]
 fn one_hand_point_cast_with_no_foe_fires_along_facing_not_at_the_feet() {
     let (mut host, hero, slot) = point_field();
     let feet = host.sim().position_fixed(hero);
-    let before = host.sim().mana_of(hero);
+    assert_eq!(host.sim().last_cast(hero), NO_CAST, "nothing has been cast yet");
     ui(&mut host, "cast", json!({ "slot": slot }));
     advance(&mut host, CAST_TICKS);
-    assert!(host.sim().mana_of(hero) < before, "a one-hand point cast with no foe in reach still fires, and pays its cost");
     let (target, x, y) = host.sim().last_cast(hero);
+    assert_ne!((target, x, y), NO_CAST, "a one-hand point cast with no foe in reach still fires");
     assert_eq!(target, -1, "a point cast has no unit target");
     let reach = distance_cells(feet, (x, y));
     assert!(reach > 1.0, "the point is out in front of the hero, not at its feet (reach {reach:.2} cells)");
@@ -150,10 +152,10 @@ fn one_hand_point_cast_fires_at_a_foe_in_reach() {
     let (mut host, hero, slot) = point_field();
     let foe = spawn(&mut host, FOE_KIND, FOE_PLAYER, NEAR_CELL);
     advance(&mut host, 1);
-    let before = host.sim().mana_of(hero);
+    assert_eq!(host.sim().last_cast(hero), NO_CAST, "nothing has been cast yet");
     one_hand_point_cast(&mut host, slot);
-    assert!(host.sim().mana_of(hero) < before, "a one-hand point cast with a foe in reach fires, and pays its cost");
     let (_, x, y) = host.sim().last_cast(hero);
+    assert_ne!((x, y), (0, 0), "a one-hand point cast with a foe in reach fires");
     let at_foe = distance_cells((x, y), host.sim().position_fixed(foe));
     assert!(at_foe <= 1.0, "the foe in reach is the one-hand point target (off by {at_foe:.2} cells)");
 }

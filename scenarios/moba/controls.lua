@@ -431,7 +431,7 @@ local function facing_unit_vector(hero)
 end
 
 local function one_hand_point(hero, range, aim_x, aim_z)
-  if aim_x ~= nil and aim_z ~= nil then return aim_x, aim_z end
+  if aim_x ~= nil and aim_z ~= nil then return fx(aim_x), fx(aim_z) end
   local hx, hz = unit_position(hero)
   local vx, vz = facing_unit_vector(hero)
   return hx + vx * range // ONE, hz + vz * range // ONE
