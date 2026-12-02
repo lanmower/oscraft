@@ -163,13 +163,13 @@ try {
   server = await serve();
   const port = 9500 + Math.floor(Math.random() * 1000);
   profile = fs.mkdtempSync(path.join(os.tmpdir(), "oscraft-lag-"));
-  const chromium = process.env.CHROMIUM_PATH ?? "/usr/bin/chromium-browser";
+  const chromium = [process.env.CHROMIUM_PATH, process.env.PLAYWRITER_BROWSER_PATH, "/config/.local/bin/chrome", "/usr/bin/chromium-browser"].filter(Boolean).find((p) => fs.existsSync(p)) ?? "/usr/bin/chromium-browser";
   const chromiumLog = path.join(profile, "chromium.log");
   const chromiumOut = fs.openSync(chromiumLog, "w");
   child = spawn(chromium, [
     "--user-data-dir=" + profile, "--remote-debugging-port=" + port, "--remote-debugging-address=127.0.0.1",
     "--no-first-run", "--no-default-browser-check", "--no-sandbox", "--disable-dev-shm-usage",
-    "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist",
+    "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--enable-logging=stderr", "--v=0",
     ...(process.env.CHROMIUM_EXTRA_FLAGS ?? "").split(" ").filter(Boolean),
     "about:blank",
   ], { stdio: ["ignore", chromiumOut, chromiumOut], detached: true });
