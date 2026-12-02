@@ -114,20 +114,46 @@ fn one_hand_point_cast(host: &mut dyn ModRuntime, slot: usize) {
     advance(host, CAST_TICKS);
 }
 
+fn distance_cells(a: (i32, i32), b: (i32, i32)) -> f64 {
+    let dx = f64::from(a.0 - b.0) / 65_536.0;
+    let dy = f64::from(a.1 - b.1) / 65_536.0;
+    (dx * dx + dy * dy).sqrt()
+}
+
 #[test]
-fn one_hand_point_cast_fires_with_no_foe_in_reach() {
+fn one_hand_point_cast_with_no_foe_fires_along_facing_not_at_the_feet() {
     let (mut host, hero, slot) = point_field();
+    let feet = host.sim().position_fixed(hero);
     let before = host.sim().mana_of(hero);
-    one_hand_point_cast(&mut host, slot);
+    ui(&mut host, "cast", json!({ "slot": slot }));
+    advance(&mut host, CAST_TICKS);
     assert!(host.sim().mana_of(hero) < before, "a one-hand point cast with no foe in reach still fires, and pays its cost");
+    let (target, x, y) = host.sim().last_cast(hero);
+    assert_eq!(target, -1, "a point cast has no unit target");
+    let reach = distance_cells(feet, (x, y));
+    assert!(reach > 1.0, "the point is out in front of the hero, not at its feet (reach {reach:.2} cells)");
+}
+
+#[test]
+fn one_hand_point_cast_at_an_aim_point_fires_at_the_aim() {
+    let (mut host, hero, slot) = point_field();
+    one_hand_point_cast(&mut host, slot);
+    let (target, x, y) = host.sim().last_cast(hero);
+    assert_eq!(target, -1, "a point cast has no unit target");
+    let aim = ((AIM.0 * 65_536.0) as i32, (AIM.1 * 65_536.0) as i32);
+    let off = distance_cells((x, y), aim);
+    assert!(off <= 1.0, "the point is the aim point when one exists (off by {off:.2} cells)");
 }
 
 #[test]
 fn one_hand_point_cast_fires_at_a_foe_in_reach() {
     let (mut host, hero, slot) = point_field();
-    spawn(&mut host, FOE_KIND, FOE_PLAYER, NEAR_CELL);
+    let foe = spawn(&mut host, FOE_KIND, FOE_PLAYER, NEAR_CELL);
     advance(&mut host, 1);
     let before = host.sim().mana_of(hero);
     one_hand_point_cast(&mut host, slot);
     assert!(host.sim().mana_of(hero) < before, "a one-hand point cast with a foe in reach fires, and pays its cost");
+    let (_, x, y) = host.sim().last_cast(hero);
+    let at_foe = distance_cells((x, y), host.sim().position_fixed(foe));
+    assert!(at_foe <= 1.0, "the foe in reach is the one-hand point target (off by {at_foe:.2} cells)");
 }

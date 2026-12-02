@@ -412,12 +412,44 @@ local function set_one_hand(who, on)
   game.setting(who, ONE_HAND_SETTING, on and 1 or 0)
 end
 
-local function one_hand_fire(who, hero, slot, name, kind, item)
+local ONE = 65536
+local DIAGONAL = 46341
+local COMPASS = {
+  { ONE, 0 }, { DIAGONAL, DIAGONAL }, { 0, ONE }, { -DIAGONAL, DIAGONAL },
+  { -ONE, 0 }, { -DIAGONAL, -DIAGONAL }, { 0, -ONE }, { DIAGONAL, -DIAGONAL },
+}
+
+local function facing_unit_vector(hero)
+  local heading = game.unit_heading(hero)
+  local best, best_gap = COMPASS[1], nil
+  for _, v in ipairs(COMPASS) do
+    local gap = math.abs(game.bearing(v[1], v[2]) - heading)
+    if gap > 32768 then gap = 65536 - gap end
+    if best_gap == nil or gap < best_gap then best, best_gap = v, gap end
+  end
+  return best[1], best[2]
+end
+
+local function one_hand_point(hero, range, aim_x, aim_z)
+  if aim_x ~= nil and aim_z ~= nil then return aim_x, aim_z end
+  local hx, hz = unit_position(hero)
+  local vx, vz = facing_unit_vector(hero)
+  return hx + vx * range // ONE, hz + vz * range // ONE
+end
+
+local function one_hand_fire(who, hero, slot, name, kind, item, aim_x, aim_z)
   local ext = ability_ext(name)
-  local hit = targeting.best_in_range(hero, config.milli(ext and ext.cast_range or 0))
+  local range = config.milli(ext and ext.cast_range or 0)
+  local hit = targeting.best_in_range(hero, range)
   if kind == "unit" and hit < 0 then return refuse(who, "noTarget") end
-  local tx, tz = unit_position(hero)
-  if hit >= 0 then tx, tz = unit_position(hit) end
+  local tx, tz
+  if hit >= 0 then
+    tx, tz = unit_position(hit)
+  elseif kind == "point" then
+    tx, tz = one_hand_point(hero, range, aim_x, aim_z)
+  else
+    tx, tz = unit_position(hero)
+  end
   local unit = kind ~= "point" and hit or -1
   return walk_then_fire(who, hero, { item = item, slot = slot, name = name, unit = unit, px = tx, pz = tz })
 end
@@ -429,7 +461,7 @@ local function cast_key(who, slot, wx, wz, key)
   if a == nil then return refuse(who, "noAbility") end
   if game.unit_cooldown(hero, slot) > 0 then return refuse(who, "cooldown") end
   local kind = target_kind(ability_info(a.name))
-  if kind ~= nil and one_hand_on(who) then return one_hand_fire(who, hero, slot, a.name, kind, false) end
+  if kind ~= nil and one_hand_on(who) then return one_hand_fire(who, hero, slot, a.name, kind, false, wx, wz) end
   if kind ~= nil then
     local quick = key ~= nil and quick_cast_on(who, slot)
     local ext = quick and ability_ext(a.name) or nil
@@ -451,7 +483,8 @@ local function cast_at(who, slot, x, z)
   if a == nil then return refuse(who, "noAbility") end
   if game.unit_cooldown(hero, slot) > 0 then return refuse(who, "cooldown") end
   local kind = target_kind(ability_info(a.name))
-  if kind == nil or one_hand_on(who) then return cast_key(who, slot) end
+  if kind == nil then return cast_key(who, slot) end
+  if one_hand_on(who) then return cast_key(who, slot, x, z) end
   if x == nil or z == nil then return refuse(who, "noTarget") end
   local hit = pick(x, z)
   if kind == "unit" and hit == nil then return refuse(who, "noTarget") end

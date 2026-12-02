@@ -194,6 +194,7 @@ try {
   steps.phase = await cdp.evaluate("document.body.dataset.phase");
   steps.lock = await cdp.evaluate("(() => { const b = document.getElementById('hero-lock'); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); return document.getElementById('hero-lock')?.getAttribute('aria-pressed') ?? null; })()");
   if (steps.lock !== "true") throw new Error("the hero view lock did not engage: aria-pressed is " + steps.lock);
+  if (process.env.LAG_ONEHAND === "1") steps.onehand = await cdp.evaluate("(() => { window.oscraft.lobby('one_hand', { on: true }); return true; })()");
   const heroId = await cdp.evaluate(DRIVE_INPUT);
   if (heroId === null || heroId === undefined) throw new Error("no local hero in the live match");
   await sleep(1500);
@@ -245,6 +246,7 @@ try {
   const gaps = (await readLog()).gaps.map((g) => g.ms);
   const result = {
     pack: PACK, trials: TRIALS, steps, heroId,
+    onehand: { enabled: process.env.LAG_ONEHAND === "1", item: process.env.ONEHAND_ITEM ?? null },
     frames: { n: gaps.length, maxMs: Math.max(...gaps), over50: gaps.filter((g) => g > 50).length, over100: gaps.filter((g) => g > 100).length },
     arms,
     events: events.slice(0, 40),

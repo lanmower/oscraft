@@ -45,3 +45,10 @@ Date: 2026-11-30. Scope: movement, aim and cast paths, the baseline for twin-sti
 2. Browser lag probe (swiftshader, moba pack, live match): synthetic gamepad stick and arrow keys via CDP; record time from input to the first frame the hero's drawn position changes. Baseline for the arrow keys first, then the stick.
 3. Twin-stick walking tuning against the measured lag, then re-measure.
 4. One-hand browser run: a stick hero with one-hand on fires at the best target without a second key press; record the per-cast fire latency.
+
+## Decision (2026-12-02, owner, reversible): one-hand point casts with no foe in reach
+
+- A one-hand point cast with no foe in reach fires at the aim point when the cast has one, otherwise along the hero's facing at the ability's cast range. It does not fire at the hero's own feet.
+- Implementation: scenarios/moba/controls.lua one_hand_fire (facing_unit_vector, one_hand_point); cast_key and cast_at pass the aim through.
+- Witness: rust/crates/mod-host/tests/one_hand_point_cast.rs (three tests: facing, aim point, foe in reach).
+- Reversal: restore the previous one_hand_fire (the hero's own position as the point when no foe is in reach) and drop the facing and aim assertions in one_hand_point_cast.rs. The commit that introduced this is the one that adds this section.
