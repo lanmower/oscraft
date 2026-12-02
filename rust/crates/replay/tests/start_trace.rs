@@ -10,14 +10,16 @@ fn hex(bytes: &[u8]) -> String {
 #[test]
 #[ignore]
 fn write_the_sim_start_trace() {
-    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../scenarios/duel-routes");
-    let image = std::fs::read(format!("{root}/duel-routes.osdt")).expect("the duel image");
+    let scenario = std::env::var("SCENARIO").unwrap_or_else(|_| "duel-routes".to_owned());
+    let root = format!("{}/../../../scenarios/{scenario}", env!("CARGO_MANIFEST_DIR"));
+    let image = std::fs::read(format!("{root}/{scenario}.osdt")).expect("the image");
     let rules = std::fs::read_to_string(format!("{root}/attr_rules.txt")).expect("the rules");
     let steps: u32 = std::env::var("TRACE_STEPS").ok().and_then(|s| s.parse().ok()).unwrap_or(0);
-    let mut sim = sim::load(&image, 1024).expect("load the duel");
+    let max_units: usize = std::env::var("MAX_UNITS").ok().and_then(|s| s.parse().ok()).unwrap_or(1024);
+    let mut sim = sim::load(&image, max_units).expect("load the scenario");
     assert!(sim.set_attr_rules_text(&rules), "the rules are accepted");
     if steps > 0 {
-        let text = std::fs::read_to_string(format!("{root}/replays/duel-routes.replay")).expect("the replay");
+        let text = std::fs::read_to_string(format!("{root}/replays/{scenario}.replay")).expect("the replay");
         let rec = replay::Recording::parse(&text).expect("parse the replay");
         let mut player = replay::Replayer::new(rec, &sim).expect("start the replay");
         for _ in 0..steps {

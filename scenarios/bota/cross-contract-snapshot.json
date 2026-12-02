@@ -1,6 +1,6 @@
 {
   "schema": "oscraft.cross-contract-snapshot/v1",
-  "generatedAt": "2026-11-13T12:25:18.188Z",
+  "generatedAt": "2026-11-14T05:32:19.873Z",
   "identifierMode": {
     "defaultDota": "default-dota-acronyms",
     "bota": "bota-fullname",
@@ -9,7 +9,7 @@
   "contentContracts": {
     "schema": "oscraft.content-contract-status/v1",
     "ok": true,
-    "sourceSha256": "fe99a654d38728abc59eddd3fb87ee8c291a7c202fa384d923a08e82819bf67b",
+    "sourceSha256": "e04477b000ad648e162b44489a5765e50f4a692053d901c1a3307e326c609897",
     "errors": [],
     "integrationRules": 11,
     "doNotPromote": 8,
@@ -224,23 +224,23 @@
     "bota/export/rule-demand.json": {
       "path": "bota/export/rule-demand.json",
       "bytes": 2041507,
-      "sha256": "cc17f471c4c4846335ac8f769ec38c9df525ea59366e25a0438d5f13a41d58ad",
-      "mtimeMs": 1794572604336,
-      "generatedAt": "2026-11-13T12:23:24.289606+00:00"
+      "sha256": "9a3decc5b0437092e9df0ec33ef1c2eef16a502c8958a1b608a57fcafd9a044a",
+      "mtimeMs": 1794574865823,
+      "generatedAt": "2026-11-13T13:01:05.769893+00:00"
     },
     "bota/export/conformance.json": {
       "path": "bota/export/conformance.json",
       "bytes": 18312,
-      "sha256": "15d2c9c069a378ae8de75c64fc1eccd27b846b2c1ccdb8b161ac232fbb53e716",
-      "mtimeMs": 1794572607611,
+      "sha256": "db3e46a71ed173544884939aab4e085a72d890960d66aeb6e2648cdcaa0f1f87",
+      "mtimeMs": 1794574871060,
       "generatedAt": null
     },
     "bota/export/export-status.json": {
       "path": "bota/export/export-status.json",
-      "bytes": 4356,
-      "sha256": "cbfb0e9f4feaddd5a59403ba8bad4326e47dfbc261e80aa98f4acadada756d37",
-      "mtimeMs": 1794572608222,
-      "generatedAt": "2026-11-13T12:23:28.222232+00:00"
+      "bytes": 2852,
+      "sha256": "e69b1367d4ae6078e1b044146580883e56946f2854092d6623631ad5e88b96b3",
+      "mtimeMs": 1794574872459,
+      "generatedAt": "2026-11-13T13:01:12.459628+00:00"
     },
     "bota/export/spawn-compatibility.json": {
       "path": "bota/export/spawn-compatibility.json",
@@ -282,16 +282,16 @@
     "bota/export/content-request-queue.json": {
       "path": "bota/export/content-request-queue.json",
       "bytes": 63311,
-      "sha256": "cd81c2df68179f055640d30fa05bfca515cb020d74f1214e60c9f8d4871dad6d",
-      "mtimeMs": 1794572604461,
-      "generatedAt": "2026-11-13T12:23:24.289606+00:00"
+      "sha256": "69aa0d3847613cf7c05638a42294500503749ed11bcc89ccd0953f006e51ea5f",
+      "mtimeMs": 1794574865945,
+      "generatedAt": "2026-11-13T13:01:05.769893+00:00"
     },
     "bota/export/spawn-extraction-gaps.json": {
       "path": "bota/export/spawn-extraction-gaps.json",
       "bytes": 568382,
-      "sha256": "305b070269782b6b8874e6b2291b4fa027c9fc843134e202ecd5d8fe50046484",
-      "mtimeMs": 1794572604474,
-      "generatedAt": "2026-11-13T12:23:24.289606+00:00"
+      "sha256": "8c17a79b7afa0eb5ca6300f1f20fd21482ee167bdabe804b1653773ee7658909",
+      "mtimeMs": 1794574865958,
+      "generatedAt": "2026-11-13T13:01:05.769893+00:00"
     },
     "bota/export/integration-contract.json": {
       "path": "bota/export/integration-contract.json",
@@ -309,17 +309,17 @@
     },
     "bota/export/progress-dashboard.json": {
       "path": "bota/export/progress-dashboard.json",
-      "bytes": 19649,
-      "sha256": "7b6901055304cdbefafef5f0f4ea2d6f25376693140ff4714b2d5a8f6fcf98b3",
-      "mtimeMs": 1794572375551,
-      "generatedAt": "2026-11-13T12:19:35.499791+00:00"
+      "bytes": 19648,
+      "sha256": "311af9328fc9d344060ac3e98bdcecc8b4757dd3d6ea26c4edd6472c5751f831",
+      "mtimeMs": 1794573131377,
+      "generatedAt": "2026-11-13T12:32:11.338195+00:00"
     },
     "bota/export/coordination-status.json": {
       "path": "bota/export/coordination-status.json",
       "bytes": 454534,
-      "sha256": "d0df3011415ca36e40a5c7e8a57ba6913680910555d94bbd745d19cf4139d6d4",
-      "mtimeMs": 1794572604818,
-      "generatedAt": "2026-11-13T12:23:24.807964+00:00"
+      "sha256": "946bad7db70043537a80c90149830d4d33c272469ec3e952d8f8913b8ade9214",
+      "mtimeMs": 1794574866345,
+      "generatedAt": "2026-11-13T13:01:06.333630+00:00"
     },
     "hy3d/output/spawn-cdn-probes.json": {
       "path": "hy3d/output/spawn-cdn-probes.json",
@@ -388,23 +388,23 @@
     "bota/export/rule-demand.json": {
       "path": "bota/export/rule-demand.json",
       "bytes": 2041507,
-      "sha256": "cc17f471c4c4846335ac8f769ec38c9df525ea59366e25a0438d5f13a41d58ad",
-      "mtimeMs": 1794572604336,
-      "generatedAt": "2026-11-13T12:23:24.289606+00:00"
+      "sha256": "9a3decc5b0437092e9df0ec33ef1c2eef16a502c8958a1b608a57fcafd9a044a",
+      "mtimeMs": 1794574865823,
+      "generatedAt": "2026-11-13T13:01:05.769893+00:00"
     },
     "bota/export/conformance.json": {
       "path": "bota/export/conformance.json",
       "bytes": 18312,
-      "sha256": "15d2c9c069a378ae8de75c64fc1eccd27b846b2c1ccdb8b161ac232fbb53e716",
-      "mtimeMs": 1794572607611,
+      "sha256": "db3e46a71ed173544884939aab4e085a72d890960d66aeb6e2648cdcaa0f1f87",
+      "mtimeMs": 1794574871060,
       "generatedAt": null
     },
     "bota/export/export-status.json": {
       "path": "bota/export/export-status.json",
-      "bytes": 4356,
-      "sha256": "cbfb0e9f4feaddd5a59403ba8bad4326e47dfbc261e80aa98f4acadada756d37",
-      "mtimeMs": 1794572608222,
-      "generatedAt": "2026-11-13T12:23:28.222232+00:00"
+      "bytes": 2852,
+      "sha256": "e69b1367d4ae6078e1b044146580883e56946f2854092d6623631ad5e88b96b3",
+      "mtimeMs": 1794574872459,
+      "generatedAt": "2026-11-13T13:01:12.459628+00:00"
     },
     "bota/export/spawn-compatibility.json": {
       "path": "bota/export/spawn-compatibility.json",
@@ -444,16 +444,16 @@
     "bota/export/content-request-queue.json": {
       "path": "bota/export/content-request-queue.json",
       "bytes": 63311,
-      "sha256": "cd81c2df68179f055640d30fa05bfca515cb020d74f1214e60c9f8d4871dad6d",
-      "mtimeMs": 1794572604461,
-      "generatedAt": "2026-11-13T12:23:24.289606+00:00"
+      "sha256": "69aa0d3847613cf7c05638a42294500503749ed11bcc89ccd0953f006e51ea5f",
+      "mtimeMs": 1794574865945,
+      "generatedAt": "2026-11-13T13:01:05.769893+00:00"
     },
     "bota/export/spawn-extraction-gaps.json": {
       "path": "bota/export/spawn-extraction-gaps.json",
       "bytes": 568382,
-      "sha256": "305b070269782b6b8874e6b2291b4fa027c9fc843134e202ecd5d8fe50046484",
-      "mtimeMs": 1794572604474,
-      "generatedAt": "2026-11-13T12:23:24.289606+00:00"
+      "sha256": "8c17a79b7afa0eb5ca6300f1f20fd21482ee167bdabe804b1653773ee7658909",
+      "mtimeMs": 1794574865958,
+      "generatedAt": "2026-11-13T13:01:05.769893+00:00"
     },
     "bota/export/integration-contract.json": {
       "path": "bota/export/integration-contract.json",
@@ -471,17 +471,17 @@
     },
     "bota/export/progress-dashboard.json": {
       "path": "bota/export/progress-dashboard.json",
-      "bytes": 19649,
-      "sha256": "7b6901055304cdbefafef5f0f4ea2d6f25376693140ff4714b2d5a8f6fcf98b3",
-      "mtimeMs": 1794572375551,
-      "generatedAt": "2026-11-13T12:19:35.499791+00:00"
+      "bytes": 19648,
+      "sha256": "311af9328fc9d344060ac3e98bdcecc8b4757dd3d6ea26c4edd6472c5751f831",
+      "mtimeMs": 1794573131377,
+      "generatedAt": "2026-11-13T12:32:11.338195+00:00"
     },
     "bota/export/coordination-status.json": {
       "path": "bota/export/coordination-status.json",
       "bytes": 454534,
-      "sha256": "d0df3011415ca36e40a5c7e8a57ba6913680910555d94bbd745d19cf4139d6d4",
-      "mtimeMs": 1794572604818,
-      "generatedAt": "2026-11-13T12:23:24.807964+00:00"
+      "sha256": "946bad7db70043537a80c90149830d4d33c272469ec3e952d8f8913b8ade9214",
+      "mtimeMs": 1794574866345,
+      "generatedAt": "2026-11-13T13:01:06.333630+00:00"
     },
     "hy3d/output/spawn-cdn-probes.json": {
       "path": "hy3d/output/spawn-cdn-probes.json",
