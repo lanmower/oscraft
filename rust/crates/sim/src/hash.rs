@@ -140,8 +140,8 @@ impl Sim {
         h.i32s(&self.log_x[..self.log_len]);
         h.at("log_y_log_len");
         h.i32s(&self.log_y[..self.log_len]);
-        for table in self.spell.tables() {
-            h.at("table");
+        for (name, table) in SPELL_TABLE_NAMES.into_iter().zip(self.spell.tables()) {
+            h.at(name);
             h.i32s(table);
         }
         h.at("last_hit");
@@ -585,3 +585,5 @@ impl Sim {
         self.walk_state(true).1
     }
 }
+
+const SPELL_TABLE_NAMES: [&str; 47] = ["upg", "smod", "applied", "tmod_code", "tmod_amt", "tmod_left", "tmod_key", "dot_src", "dot_key", "dot_amt", "dot_period", "dot_left", "dot_next", "dot_type", "zone_left", "zone_caster", "zone_ai", "zone_x", "zone_y", "zone_period", "zone_next", "zone_delay", "zone_rank", "zone_follow", "charge_n", "charge_t", "chain_left", "chain_caster", "chain_cur", "chain_prev", "chain_dmg", "chain_radius", "chain_type", "chain_wait", "chain_delay", "ill_out", "ill_in", "taunter", "hex_speed", "hits_taken", "hits_made", "status_flags", "stat_bounds", "disp_left", "disp_vx", "disp_vy", "blind_pct"];
