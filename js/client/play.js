@@ -107,6 +107,7 @@ const SIM_TICK_MS = 1000 * SIM_TICK_S;
 const HOST_POLL_MS = 10;
 const WIRE_SCALE = 1000;
 const ROSTER_EVERY_TICKS = 10;
+const HOST_HASH_EVERY_TICKS = 16;
 const U16_MAX = 0xffff;
 
 const params = new URLSearchParams(location.search);
@@ -2367,10 +2368,10 @@ function startHost() {
     advanceTickClock(simUnits());
     hostTick += 1;
     if (hostTick % SNAPSHOT_EVERY_TICKS === 0) saveSnapshot(hostTick);
-    const hash = Number(localGame.state_hash() & 0xffffffffn) >>> 0;
+    if (hostTick % HOST_HASH_EVERY_TICKS === 0) lastHostHash = Number(localGame.state_hash() & 0xffffffffn) >>> 0;
     const units = currentUnits().map((u) => ({ id: u.id, kind: Math.max(0, u.type), player: u.player, x: Math.round(u.x * WIRE_SCALE), y: Math.round(u.z * WIRE_SCALE), hp: Math.max(0, u.hp) }));
     if (window.__ciSent) recordTick(window.__ciSent, hostTick, units);
-    const frame = encoder.encode(hostTick, hash, units);
+    const frame = encoder.encode(hostTick, lastHostHash, units);
     const bytes = encodeFrame(frame);
     if (window.__ciFrames && window.__ciFrames.length < 200) window.__ciFrames.push({ type: frame.type, bytes: bytes.byteLength });
     session.broadcast(bytes);
@@ -2378,6 +2379,7 @@ function startHost() {
       for (const key of peers) sendRoster(key);
     }
   };
+  let lastHostHash = 0;
   let hostAcc = 0;
   let hostLast = performance.now();
   setInterval(() => {

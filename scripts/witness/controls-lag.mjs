@@ -65,8 +65,13 @@ async function connect(port, events) {
   await within(new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = () => reject(new Error("CDP socket failed")); }), DEADLINE.connect, "the CDP socket");
   let nextId = 0;
   const pending = new Map();
+  const trace = [];
+  let completeResolve;
+  const traceComplete = new Promise((resolve) => { completeResolve = resolve; });
   ws.onmessage = (event) => {
     const msg = JSON.parse(event.data);
+    if (msg.method === "Tracing.dataCollected") { for (const e of msg.params.value) trace.push(e); return; }
+    if (msg.method === "Tracing.tracingComplete") { completeResolve(); return; }
     if (msg.method === "Runtime.exceptionThrown") { events.push("exception " + (msg.params.exceptionDetails.exception?.description ?? "")); return; }
     if (msg.method === "Log.entryAdded") { events.push("log " + msg.params.entry.level + " " + msg.params.entry.source + " " + msg.params.entry.text.slice(0, 200) + " " + (msg.params.entry.url ?? "")); return; }
     if (msg.method === "Runtime.consoleAPICalled") { events.push("console." + msg.params.type + " " + msg.params.args.map((a) => a.value ?? a.description ?? "").join(" ").slice(0, 300)); return; }
@@ -85,7 +90,7 @@ async function connect(port, events) {
     if (r.exceptionDetails) throw new Error((r.exceptionDetails.exception?.description ?? r.exceptionDetails.text) + " (" + expression.slice(0, 80) + ")");
     return r.result.value;
   };
-  return { send, evaluate, close: () => ws.close() };
+  return { send, evaluate, close: () => ws.close(), trace, traceComplete };
 }
 
 async function waitFor(label, probe, ms) {
@@ -239,6 +244,8 @@ try {
   const heroAt = async () => cdp.evaluate("(() => { const u = window.__ciShown().find((x) => x.id === window.__lag.hero); return u ? { x: u.x, z: u.z } : null; })()");
 
   const arms = {};
+  if (process.env.LAG_TRACE) await cdp.send("Tracing.end").catch(() => {});
+  if (process.env.LAG_TRACE) await cdp.send("Tracing.start", { categories: "devtools.timeline,disabled-by-default-devtools.timeline,disabled-by-default-devtools.timeline.frame,v8.execute,blink.user_timing", transferMode: "ReportEvents" });
   for (const arm of ["off", "on"]) {
   await cdp.evaluate("window.__ciNoPredict = " + (arm === "off") + "; true");
   await sleep(800);
@@ -288,6 +295,7 @@ try {
     events: events.slice(0, 40),
   };
   fs.mkdirSync(path.dirname(out), { recursive: true });
+  if (process.env.LAG_TRACE) { await cdp.send("Tracing.end"); await within(cdp.traceComplete, 120000, "trace completion"); fs.writeFileSync(process.env.LAG_TRACE, JSON.stringify(cdp.trace)); }
   fs.writeFileSync(out, JSON.stringify(result, null, 2) + "\n");
   for (const arm of ["off", "on"]) console.log(arm, JSON.stringify({ arrow: arms[arm].arrow.stats, arrowMoved: arms[arm].arrow.moved, stick: arms[arm].stick.stats, stickMoved: arms[arm].stick.moved }));
   exitCode = 0;
