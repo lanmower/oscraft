@@ -48,6 +48,7 @@ import { createZoomKeys } from "./zoom_keys.js";
 import { createDraftClock } from "./draft_clock.js";
 import { chainFrame } from "./frame_chain.js";
 import { readItem, writeItem, removeItem } from "./safe_storage.js";
+import { putSnapshot, getSnapshot } from "./snapshot_store.js";
 import { keyNameOf } from "./key_names.js";
 import { LOBBY_LINK_WAIT_MS, lobbyInputRoute, heldCallsAfterSettle, replayHeldCalls, relaysUiEvent, mirrorsHostLobby, worldReadyRoute, localApplyArgs } from "./lobby_link.js";
 import { createGuiFlow, packMenuBackdrop } from "./gui_flow.js";
@@ -2262,29 +2263,30 @@ function countRemote(name) {
 }
 
 const SNAPSHOT_EVERY_TICKS = 600;
-const SNAPSHOT_MAX_CHARS = 2 * 1024 * 1024;
+const SNAPSHOT_MAX_BYTES = 64 * 1024 * 1024;
 
 function snapshotKey() {
   return `oscraft:snapshot:${namespace}:${room}`;
 }
 
-function saveSnapshot(tick) {
+async function saveSnapshot(tick) {
   if (typeof localGame.save_state !== "function") return;
   const bytes = localGame.save_state();
-  let binary = "";
-  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  const record = { tick, hash: localGame.state_hash().toString(), bytes: btoa(binary), seats: seating.export() };
-  const text = JSON.stringify(record);
-  if (text.length > SNAPSHOT_MAX_CHARS) {
-    document.body.dataset.snapshotTooLarge = String(text.length);
+  if (bytes.byteLength > SNAPSHOT_MAX_BYTES) {
+    document.body.dataset.snapshotTooLarge = String(bytes.byteLength);
     return;
   }
-  const failure = writeItem(snapshotKey(), text);
-  if (failure) {
-    if (failure.name === "QuotaExceededError") { removeItem(snapshotKey()); document.body.dataset.snapshotSkipped = String(tick); return; }
-    throw failure;
+  const record = { tick, hash: localGame.state_hash().toString(), bytes, seats: seating.export() };
+  try {
+    await putSnapshot(snapshotKey(), record);
+  } catch (err) {
+    document.body.dataset.snapshotSkipped = String(tick);
+    telemetry(`snapshot not saved: ${err && err.message ? err.message : err}`);
+    return;
   }
+  removeItem(snapshotKey());
   delete document.body.dataset.snapshotSkipped;
+  document.body.dataset.snapshotSaved = String(tick);
 }
 
 function restoreRematch(record) {
@@ -2318,17 +2320,20 @@ function restoreLobbyRematch() {
   }
 }
 
-function restoreSnapshot() {
-  const raw = readItem(snapshotKey());
-  if (raw === null) {
+async function restoreSnapshot() {
+  let record = null;
+  try {
+    record = await getSnapshot(snapshotKey());
+  } catch (err) {
+    telemetry(`snapshot unreadable: ${err && err.message ? err.message : err}`);
+  }
+  if (record === null) {
     telemetry("snapshot: none stored, starting fresh");
     return 0;
   }
   try {
-    const record = JSON.parse(raw);
     if (record.tick === 0) return 0;
-    const bytes = Uint8Array.from(atob(record.bytes), (c) => c.charCodeAt(0));
-    localGame.load_state(bytes);
+    localGame.load_state(record.bytes);
     const hash = localGame.state_hash().toString();
     if (hash !== record.hash) throw new Error(`hash ${hash} does not match stored ${record.hash}`);
     if (Array.isArray(record.seats) && record.seats.length > 0) {
@@ -2350,7 +2355,10 @@ function startHost() {
   hosting = true;
   announceWorldReady();
   encoder = createStateEncoder();
-  const restoredAt = restoreSnapshot();
+  restoreSnapshot().then(runHost);
+}
+
+function runHost(restoredAt) {
   restoreLobbyRematch();
   applyLocalInput("lobby_host", { pubkey: auth.pubkey || LOCAL_OWNER_ID });
   lastGoodSnapshot = captureSnapshot(localGame);
@@ -2367,7 +2375,7 @@ function startHost() {
     applyDueSwap();
     advanceTickClock(simUnits());
     hostTick += 1;
-    if (hostTick % SNAPSHOT_EVERY_TICKS === 0) saveSnapshot(hostTick);
+    if (hostTick % SNAPSHOT_EVERY_TICKS === 0) saveSnapshot(hostTick).catch((err) => logModError(`snapshot: ${err && err.message ? err.message : err}`));
     if (hostTick % HOST_HASH_EVERY_TICKS === 0) lastHostHash = Number(localGame.state_hash() & 0xffffffffn) >>> 0;
     const units = currentUnits().map((u) => ({ id: u.id, kind: Math.max(0, u.type), player: u.player, x: Math.round(u.x * WIRE_SCALE), y: Math.round(u.z * WIRE_SCALE), hp: Math.max(0, u.hp) }));
     if (window.__ciSent) recordTick(window.__ciSent, hostTick, units);

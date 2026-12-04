@@ -4,7 +4,7 @@ use crate::rules::{Refusal, REFUSAL_KINDS};
 use crate::*;
 
 const MAGIC: &[u8; 4] = b"OSSV";
-const STATE_VERSION: u16 = 68;
+const STATE_VERSION: u16 = 69;
 
 const REFUSALS: [Refusal; REFUSAL_KINDS] = [
     Refusal::Unset,
@@ -447,6 +447,8 @@ impl Sim {
         put_i32s(&mut w, &self.hitter_id);
         put_u32s(&mut w, &self.hitter_tick);
         put_i32s(&mut w, &self.strike_target);
+        w.extend(self.class_override.iter().map(|&c| c as u8));
+        w.extend(self.hold_override.iter().map(|&c| c as u8));
         put_i32s(&mut w, &self.attack_order);
         put_i32s(&mut w, &self.swing_target);
         put_i32s(&mut w, &self.swing_left);
@@ -725,6 +727,8 @@ impl Sim {
         r.i32s_into(&mut next.hitter_id)?;
         r.u32s_into(&mut next.hitter_tick)?;
         r.i32s_into(&mut next.strike_target)?;
+        next.class_override = r.take(next.class_override.len())?.iter().map(|&c| c as i8).collect();
+        next.hold_override = r.take(next.hold_override.len())?.iter().map(|&c| c as i8).collect();
         r.i32s_into(&mut next.attack_order)?;
         r.i32s_into(&mut next.swing_target)?;
         r.i32s_into(&mut next.swing_left)?;

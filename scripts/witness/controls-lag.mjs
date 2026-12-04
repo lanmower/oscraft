@@ -243,6 +243,39 @@ try {
   const readLog = () => cdp.evaluate("JSON.stringify(window.__lag)").then(JSON.parse);
   const heroAt = async () => cdp.evaluate("(() => { const u = window.__ciShown().find((x) => x.id === window.__lag.hero); return u ? { x: u.x, z: u.z } : null; })()");
 
+  if (process.env.RESTORE_CHECK === "1") {
+    const readTicks = () => cdp.evaluate("Number(document.body.dataset.ticks ?? 0)").catch(() => 0);
+    await waitFor("the host to pass tick 650", async () => (await readTicks()) >= 650, 180000);
+    const storedKeys = () => cdp.evaluate(`new Promise((resolve) => {
+      const open = indexedDB.open("oscraft-snapshots", 1);
+      open.onerror = () => resolve(-1);
+      open.onsuccess = () => {
+        const db = open.result;
+        const query = db.transaction("snapshots", "readonly").objectStore("snapshots").getAllKeys();
+        query.onsuccess = () => { db.close(); resolve(query.result.length); };
+        query.onerror = () => resolve(-1);
+      };
+    })`).catch(() => -1);
+    await waitFor("a stored snapshot", async () => (await storedKeys()) > 0, 60000).catch(async (err) => {
+      const state = await cdp.evaluate("JSON.stringify({ ticks: document.body.dataset.ticks ?? null, saved: document.body.dataset.snapshotSaved ?? null, skipped: document.body.dataset.snapshotSkipped ?? null, tooLarge: document.body.dataset.snapshotTooLarge ?? null, phase: document.body.dataset.phase ?? null, keys: null })").catch((e) => "evaluate failed " + e.message);
+      console.error("restore diagnostics " + state + " storedKeys " + (await storedKeys()));
+      console.error(events.slice(-25).join("\n"));
+      throw err;
+    });
+    const ticksBeforeReload = await readTicks();
+    await cdp.send("Page.reload", {});
+    let restored = null;
+    await waitFor("the restored room", async () => {
+      restored = await cdp.evaluate("({ tick: document.body.dataset.restoredTick ?? null, hash: document.body.dataset.restoredHash ?? null, refused: document.body.dataset.snapshotRefused ?? null, phase: document.body.dataset.phase ?? null })").catch(() => null);
+      return restored !== null && (restored.tick !== null || restored.refused !== null);
+    }, 240000);
+    const restore = { ticksBeforeReload, ...restored, ok: restored.tick !== null && restored.refused === null && Number(restored.tick) >= 600 };
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    fs.writeFileSync(out, JSON.stringify({ restore, events: events.slice(0, 40) }, null, 2) + "\n");
+    console.log("RESTORE " + JSON.stringify(restore));
+    exitCode = restore.ok ? 0 : 1;
+    process.exit(exitCode);
+  }
   const arms = {};
   if (process.env.LAG_TRACE) await cdp.send("Tracing.end").catch(() => {});
   if (process.env.LAG_TRACE) await cdp.send("Tracing.start", { categories: "devtools.timeline,disabled-by-default-devtools.timeline,disabled-by-default-devtools.timeline.frame,v8.execute,blink.user_timing", transferMode: "ReportEvents" });
