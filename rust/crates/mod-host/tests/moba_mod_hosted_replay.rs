@@ -38,8 +38,15 @@ fn moba_mods_replay_to_the_mod_hosted_checkpoints() {
     collect(&dir, "", &mut mods);
     mods.sort();
     host.load_mods(&mods).expect("load the moba mods");
-    for _ in 0..TICKS {
+    let host_trace_at: Option<u32> = std::env::var("OSCRAFT_HOST_TRACE_AT").ok().and_then(|s| s.parse().ok());
+    for t in 0..TICKS {
         host.advance().expect("advance the mod-hosted moba run");
+        if host_trace_at == Some(t + 1) {
+            if let Ok(path) = std::env::var("OSCRAFT_HOST_TRACE_OUT") {
+                let out: String = host.sim().state_hash_trace().into_iter().map(|(label, bytes)| format!("{label}\t{}\n", bytes.iter().map(|b| format!("{b:02x}")).collect::<String>())).collect();
+                std::fs::write(path, out).expect("write the host trace");
+            }
+        }
     }
     let text = host.finish_recording().expect("every command the mods applied has a replay form");
     if let Ok(path) = std::env::var("OSCRAFT_RECORD_MOBA") {
