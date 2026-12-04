@@ -52,3 +52,16 @@ Date: 2026-11-30. Scope: movement, aim and cast paths, the baseline for twin-sti
 - Implementation: scenarios/moba/controls.lua one_hand_fire (facing_unit_vector, one_hand_point); cast_key and cast_at pass the aim through.
 - Witness: rust/crates/mod-host/tests/one_hand_point_cast.rs (three tests: facing, aim point, foe in reach).
 - Reversal: restore the previous one_hand_fire (the hero's own position as the point when no foe is in reach) and drop the facing and aim assertions in one_hand_point_cast.rs. The commit that introduced this is the one that adds this section.
+
+
+## Step 4 result on the GPU (2026-12-04, window oscraft-onehand-gpu, tree 2e7cfdcf)
+
+The lag probe now runs on the GPU Chrome when LAG_GPU=1 (no SwiftShader flags). Every arm moved the hero in 12 of 12 samples; the software-rendered run had shown zero motion because its frames stalled, not because the controls failed.
+
+- one-hand off, arrow: p50 6.4 ms, mean 13.9 ms, p90 33.9 ms
+- one-hand off, stick: p50 59.8 ms, mean 54.6 ms, p90 100.2 ms
+- one-hand on, arrow: p50 67.9 ms, mean 80.2 ms, p90 126.2 ms
+- one-hand on, stick: p50 127.9 ms, mean 111.0 ms, p90 135.8 ms
+- frames over the window: 2841, 1073 over 50 ms, 267 over 100 ms, max 1254 ms
+
+Reading: with one-hand off, arrows pan the camera at once, so motion appears within a frame. With one-hand on, arrows drive the hero through orders that the sim applies on its 16 Hz tick, so the first hero motion waits for a tick (62.5 ms) plus a frame. The one-hand arrow median (about 68 ms) is that bound. The two arms therefore measure different signals; the one-hand figure is not a regression. The frame stalls (1073 of 2841 frames over 50 ms) are a separate page-performance finding and remain open.
