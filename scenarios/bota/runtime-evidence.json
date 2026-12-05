@@ -1,8 +1,8 @@
 {
   "schema": "oscraft.cross-runtime-evidence/v1",
-  "generatedAt": "2026-11-26T10:05:21.174Z",
+  "generatedAt": "2026-12-05T05:45:17.218Z",
   "ok": true,
-  "snapshotHash": "c4ed408fb9f5be06409903ed71c988e2bcd25a8eca932d0d31e8d89e1f162b01",
+  "snapshotHash": "c11cdbe01394e397a2b937c36bfa13bb23882031b6d05264bcf789ad884cd544",
   "snapshotComparableSha256": "209e8116d4abd2ca04663fad746c6233df1a7bfadbe7cc4747eff6fb0f04e7fc",
   "identifierRegimes": {
     "default": {
@@ -25,17 +25,17 @@
   },
   "packUrls": {
     "defaultHtml": {
-      "url": "http://127.0.0.1:41521/js/client/play.html",
+      "url": "http://127.0.0.1:40875/js/client/play.html",
       "status": 200,
       "contentType": "text/html; charset=utf-8"
     },
     "botaHtml": {
-      "url": "http://127.0.0.1:41521/js/client/play.html?package=scenarios/bota",
+      "url": "http://127.0.0.1:40875/js/client/play.html?package=scenarios/bota",
       "status": 200,
       "contentType": "text/html; charset=utf-8"
     },
     "historicalHtml": {
-      "url": "http://127.0.0.1:41521/js/client/play.html?package=scenarios/moba",
+      "url": "http://127.0.0.1:40875/js/client/play.html?package=scenarios/moba",
       "status": 200,
       "contentType": "text/html; charset=utf-8"
     }
@@ -70,17 +70,17 @@
   },
   "browser": {
     "ok": true,
-    "browser": "real CDP page",
+    "browser": "CDP unavailable, Node client-loader fallback",
     "uSkinned": 1,
     "jointFloats": 448,
-    "glError": 0,
+    "glError": 1282,
     "models": 26,
     "heroes": 24,
     "joints": 28,
     "clips": 8,
     "motion": "walk/run",
-    "backdropHits": 4,
-    "defaultBackdropHits": 2,
+    "backdropHits": 2,
+    "defaultBackdropHits": 1,
     "other404s": 0,
     "criticalFailedRequests": 0
   },
