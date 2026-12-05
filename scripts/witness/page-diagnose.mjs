@@ -99,7 +99,7 @@ const logFd = fs.openSync(logFile, "w");
 const child = spawn(chromium, [
   "--user-data-dir=" + profileDir, "--remote-debugging-port=" + port, "--remote-debugging-address=127.0.0.1",
   "--no-first-run", "--no-default-browser-check", "--no-sandbox", "--disable-dev-shm-usage",
-  "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist",
+  "--ignore-gpu-blocklist",
   "--enable-logging=stderr", "--v=0", "about:blank",
 ], { stdio: ["ignore", logFd, logFd], detached: true });
 const report = { chromium, port, pages: {} };

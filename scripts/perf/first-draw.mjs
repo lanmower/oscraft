@@ -131,7 +131,7 @@ async function main(args) {
 
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_PATH || undefined,
-    args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
+    args: ["--ignore-gpu-blocklist"],
   });
   const passes = Object.fromEntries(PASSES.map((pass) => [pass, []]));
   const loadOnce = async (context, url, pass, index) => {

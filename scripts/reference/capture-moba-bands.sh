@@ -4,8 +4,7 @@ root=$(cd "$(dirname "$0")/../.." && pwd)
 site=${1:?usage: capture-moba-bands.sh <site-dir> <out-dir>}
 out=${2:?usage: capture-moba-bands.sh <site-dir> <out-dir>}
 replay="$root/scenarios/moba/replays/moba-mod-hosted.replay"
-export CHROMIUM_PATH=${CHROMIUM_PATH:-/usr/lib/chromium/chromium.real}
-export CHROMIUM_EXTRA_FLAGS="--disable-vulkan --use-gl=swiftshader"
+export CHROMIUM_PATH=${CHROMIUM_PATH:-/data/cache/bin/gpu-chrome}
 export CAPTURE_PACK=scenarios/moba CAPTURE_REPLAY="$replay"
 export WORLD_WAIT_MS=150000 CAPTURE_OVERALL_MS=400000
 low=$(seq -s, 64 64 640)
