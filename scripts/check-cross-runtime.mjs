@@ -2,6 +2,7 @@
 import { spawnSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { contractPaths, comparableSha256 } from "./cross-contract-inputs.mjs";
@@ -12,7 +13,10 @@ import { isolateSnapshot } from "./lib/snapshot-scratch.mjs";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 isolateSnapshot(root);
 const paths = contractPaths(root);
-const evidenceFile = path.join(root, "scenarios", "bota", "runtime-evidence.json");
+const recording = process.argv.includes("--record");
+const evidenceFile = recording
+  ? path.join(root, "scenarios", "bota", "runtime-evidence.json")
+  : path.join(os.tmpdir(), "oscraft-cross-runtime", "runtime-evidence.json");
 const fail = (message) => { console.error(`check:cross-runtime: ${message}`); process.exit(1); };
 const sha256 = (bytes) => crypto.createHash("sha256").update(bytes).digest("hex");
 const waitFor = (fn) => waitUntil(fn, 30000);
@@ -153,7 +157,7 @@ try {
   };
   fs.mkdirSync(path.dirname(evidenceFile), { recursive: true });
   fs.writeFileSync(evidenceFile, JSON.stringify(evidence, null, 2) + "\n");
-  console.log(`runtime evidence: path=scenarios/bota/runtime-evidence.json snapshotHash=${snapshotHash} ok=true`);
+  console.log(`runtime evidence: path=${recording ? "scenarios/bota/runtime-evidence.json" : evidenceFile} recorded=${recording} snapshotHash=${snapshotHash} ok=true`);
   console.log(`cross-runtime PASS: default=${defaultManifest.name}/${defaultIds.length} acronyms; bota=${botaManifest.name}/${botaIds.length} fullnames; historical=${historicalManifest.name}`);
   console.log(`cross-runtime PASS: backdrop sha256=${backdropHash} heroModel=${heroHash} skinnedHashRows=${localHashMatches}/24`);
   console.log(`cross-runtime PASS: browser=${browser.browser} uSkinned=${browser.uSkinned} jointFloats=${browser.jointFloats} models=${browser.models} heroes=${browser.heroes} clips=${browser.clips} motion=${browser.motion} backdropHits=${browser.backdropHits} other404s=${browser.other404s}`);
