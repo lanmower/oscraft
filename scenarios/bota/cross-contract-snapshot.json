@@ -1,6 +1,6 @@
 {
   "schema": "oscraft.cross-contract-snapshot/v1",
-  "generatedAt": "2026-11-14T05:32:19.873Z",
+  "generatedAt": "2026-12-05T05:43:35.118Z",
   "identifierMode": {
     "defaultDota": "default-dota-acronyms",
     "bota": "bota-fullname",
@@ -62,7 +62,7 @@
     "defaultAcronymIds": 127,
     "skinnedModels": 24
   },
-  "identifierDocSha256": "d2ae451cacbd6fa010baf100a43f50d85c9c0fd78531b72ac34ab456cadb1d45",
+  "identifierDocSha256": "e15da1bf9c04e257ee974af373907720631c9e77a0772950355c9cb8ac9bdef9",
   "identifiers": {
     "bota": [
       "bloomer",
