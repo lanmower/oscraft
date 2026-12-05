@@ -116,6 +116,23 @@ export function installCapture(env) {
     globalThis.__ciClockMs = 0;
     window.__ciLastFit = fitCapture(tick);
     env.draw();
-    return env.canvas().toDataURL("image/png");
+    return readbackPng(env.canvas());
   };
+}
+
+function readbackPng(canvas) {
+  const gl = canvas.getContext("webgl2");
+  const w = gl.drawingBufferWidth;
+  const h = gl.drawingBufferHeight;
+  const pixels = new Uint8Array(w * h * 4);
+  gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+  const out = document.createElement("canvas");
+  out.width = w;
+  out.height = h;
+  const ctx = out.getContext("2d");
+  const image = ctx.createImageData(w, h);
+  const row = w * 4;
+  for (let y = 0; y < h; y++) image.data.set(pixels.subarray((h - 1 - y) * row, (h - y) * row), y * row);
+  ctx.putImageData(image, 0, 0);
+  return out.toDataURL("image/png");
 }
