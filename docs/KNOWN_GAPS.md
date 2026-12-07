@@ -52,3 +52,9 @@ The strict cast-probe run (tree 8272bf80, /workspace/tmp/oscraft/controls/castpr
 - __hmr: the dev-only hot-reload channel, not served by the staged server.
 
 Decision: no code change. The probe's pass does not depend on these requests. Witness: `grep -c 404 /workspace/tmp/oscraft/controls/castprobe/cast-strict-result.txt` prints 3, and CAST_RC 0 is in the same file. Reversal: install toktx and drop SKIP_PACKS from the probe stage, which makes the index exist.
+
+## Script sweep result (2026-12-07)
+
+Removed with git rm in 65112ab1 (history keeps them): scripts/dev/duel-mod-oracle-run.sh, scripts/reference/check-moba-frame-witness.mjs, scripts/witness/gen-moba-turn-rates.mjs, scripts/witness/trace-long-tasks.mjs. Kept: capture-moba-bands.sh, page-diagnose.mjs and pick-targeted-item.mjs (called by path in the window scripts) and gen-moba-camps.mjs (bevy's generator).
+
+Witness: scriptsweep window on 65112ab1, /workspace/tmp/oscraft/scriptsweep/witness-result.txt: the five kept scripts parse, each removed name is referenced 0 times in the tree, each removed file is gone, WITNESS_RC 0.
