@@ -31,3 +31,15 @@ Witness: `awk -F'\t' 'NR>1 && $3==""' scenarios/moba/weapon_feel_688g.tsv | wc -
 Decision: nothing is changed. The queue names 43 rows and a blank bota table, and this repo has neither. The owner needs to name the table or file those rows are in before any fill is chosen; until then item 9's three sub-tasks are blocked on that fact.
 
 Witness: `awk -F'\t' 'NR>3 && $3==""' scenarios/bota/assets/icons/ABILITY-ICONS.tsv | wc -l` is 0 (the path column is read after the three-line header), and `tail -n +2 scenarios/bota/abilities-inventory.tsv | awk -F'\t' '$1==""||$2==""||$3==""||$4==""||$5==""' | wc -l` is 0.
+
+## Queue item 9 mapping (2026-12-07): which rows the item names
+
+Item 9 names "the 43 blank ability icon rows". No file has 43 blank rows of ability icons:
+- scenarios/{moba,bota,moba-acronyms}/assets/icons/ABILITY-ICONS.tsv: 632 rows, 0 blank icon paths; the icon-file pixel check finds 0 uniform icons.
+- scenarios/{moba,bota,moba-acronyms}/ability-688g-ids.tsv (395 rows): code_688g blank in 133 rows (6.88g code ids, not icons; every such anchor already has an icon, 0 without one). alias_688g is blank in 227 rows.
+- scenarios/{moba,bota,moba-acronyms}/items_688g.tsv (367 rows): name_688g blank in 165 rows (item names from 6.88g, not ability icons).
+- scenarios/{moba,bota,moba-acronyms}/hero_sides.tsv (127 rows, two columns oscraft_id and side): side blank in 127 rows; the owner fills side (AGENTS.md), so it is not generated.
+
+Decision: fill none of these. The 165 item names and 133 code ids are 6.88g data; a procedural fill would invent them. The 127 sides belong to the owner. The 43 ability icon rows are not in the repo, so the item's wording needs a file or a source before any fill.
+
+Witness: `for f in items_688g.tsv ability-688g-ids.tsv hero_sides.tsv; do awk -F'\t' 'NR>1 && $3==""' scenarios/moba/$f | wc -l; done` prints 165, 133 and 127 (hero_sides has no third column, so its 127 is the side column counted by `awk -F'\t' 'NR>1 && $2==""'`).
