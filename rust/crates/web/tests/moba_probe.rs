@@ -666,6 +666,8 @@ fn item_id(game: &Game, name: &str) -> u32 {
         .unwrap_or_else(|| panic!("item {name}")) as u32
 }
 
+const LOCAL: u64 = 1;
+
 fn inventory_items(game: &Game, unit: u32) -> usize {
     let inventory: Value = serde_json::from_str(&game.inventory_json(unit)).expect("inventory json");
     inventory["slots"].as_array().expect("slots").iter().filter(|slot| slot[0].as_u64().unwrap_or(0) > 0).count()
