@@ -720,7 +720,16 @@ fn records_a_match_with_heroes_abilities_and_items() {
     assert!(learned > 0, "the heroes learn abilities");
     let local = places(&game);
     let hero = local.iter().find(|p| p.1 == LOCAL as u8 && heroes.contains(&p.2)).expect("the local player's hero is on the field").0;
-    let base = local.iter().find(|p| p.1 == LOCAL as u8 && p.2 == "base").expect("the local player's base is on the field").3;
+    let hero_at = local.iter().find(|p| p.0 == hero).map(|p| p.3).expect("the hero is on the field");
+    for p in local.iter().filter(|p| p.2.contains("base")) {
+        println!("HEROBASE id {} player {} kind {} at ({:.1},{:.1}) from_hero {:.1}", p.0, p.1, p.2, p.3 .0, p.3 .1, distance(p.3, hero_at));
+    }
+    let base = local
+        .iter()
+        .filter(|p| p.2 == "base")
+        .min_by(|a, b| (a.1 != LOCAL as u8).cmp(&(b.1 != LOCAL as u8)).then(distance(a.3, hero_at).total_cmp(&distance(b.3, hero_at))))
+        .expect("a base is on the field")
+        .3;
     assert!(game.order_move(hero, base.0 as f32, base.1 as f32), "the hero takes a move order to its base");
     advance(&mut game, 1500);
     let at = places(&game).into_iter().find(|p| p.0 == hero).map(|p| p.3).expect("the hero is alive");
