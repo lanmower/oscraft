@@ -43,3 +43,12 @@ Item 9 names "the 43 blank ability icon rows". No file has 43 blank rows of abil
 Decision: fill none of these. The 165 item names and 133 code ids are 6.88g data; a procedural fill would invent them. The 127 sides belong to the owner. The 43 ability icon rows are not in the repo, so the item's wording needs a file or a source before any fill.
 
 Witness: `for f in items_688g.tsv ability-688g-ids.tsv hero_sides.tsv; do awk -F'\t' 'NR>1 && $3==""' scenarios/moba/$f | wc -l; done` prints 165, 133 and 127 (hero_sides has no third column, so its 127 is the side column counted by `awk -F'\t' 'NR>1 && $2==""'`).
+
+## Expected 404s in the cast probe (2026-12-07)
+
+The strict cast-probe run (tree 8272bf80, /workspace/tmp/oscraft/controls/castprobe/cast-strict-result.txt) logs three 404s, all expected in a staged site:
+- scenarios/moba/assets/packs/index.json: written by scripts/assets/build-packs.mjs, which layout-site.sh runs unless SKIP_PACKS=1. The probe stages with SKIP_PACKS=1, and build-packs.mjs needs toktx, which is not installed on this host (`command -v toktx` prints nothing). The client degrades: js/client/play.js:3559 catches the failed fetch and continues with no index.
+- scenarios/moba/bundle/moba.modules.json: written by scripts/bundle-lua.mjs at the Pages build; absent in a staged site.
+- __hmr: the dev-only hot-reload channel, not served by the staged server.
+
+Decision: no code change. The probe's pass does not depend on these requests. Witness: `grep -c 404 /workspace/tmp/oscraft/controls/castprobe/cast-strict-result.txt` prints 3, and CAST_RC 0 is in the same file. Reversal: install toktx and drop SKIP_PACKS from the probe stage, which makes the index exist.
