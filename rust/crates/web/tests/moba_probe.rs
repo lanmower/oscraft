@@ -694,7 +694,8 @@ fn records_a_match_with_heroes_abilities_and_items() {
     let branches = item_id(&game, "branches");
     let items_before = inventory_items(&game, hero);
     let gold_before = game.gold(LOCAL as u8);
-    ui(&mut game, "buy", json!({ "item": branches }));
+    let buy_lines = ui(&mut game, "buy", json!({ "item": branches }));
+    println!("HEROBUY feedback={:?}", buy_lines.iter().map(|line| line.to_string().chars().take(240).collect::<String>()).collect::<Vec<_>>());
     let bought = inventory_items(&game, hero) > items_before;
     assert!(bought, "the hero buys branches (gold {gold_before} -> {})", game.gold(LOCAL as u8));
     advance(&mut game, 1280);
