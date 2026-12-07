@@ -668,6 +668,35 @@ fn item_id(game: &Game, name: &str) -> u32 {
 
 const LOCAL: u64 = 1;
 
+fn places(game: &Game) -> Vec<(u32, u8, String, (f64, f64))> {
+    let ids = game.unit_ids();
+    let spots = game.units();
+    let types = game.unit_types();
+    let names = game.unit_type_names();
+    ids.iter()
+        .enumerate()
+        .map(|(i, &id)| (id, spots[i * 3 + 2] as u8, names.get(types[i] as usize).cloned().unwrap_or_default(), (f64::from(spots[i * 3]), f64::from(spots[i * 3 + 1]))))
+        .collect()
+}
+
+fn distance(a: (f64, f64), b: (f64, f64)) -> f64 {
+    (a.0 - b.0).hypot(a.1 - b.1)
+}
+
+fn walk_to(game: &mut Game, unit: u32, target: (f64, f64), ticks: usize) -> bool {
+    if !game.order_move(unit, target.0 as f32, target.1 as f32) {
+        return false;
+    }
+    for _ in 0..ticks {
+        advance(game, 1);
+        let here = places(game).into_iter().find(|p| p.0 == unit).map(|p| p.3);
+        if here.is_some_and(|point| distance(point, target) <= 1.0) {
+            return true;
+        }
+    }
+    false
+}
+
 fn inventory_items(game: &Game, unit: u32) -> usize {
     let inventory: Value = serde_json::from_str(&game.inventory_json(unit)).expect("inventory json");
     inventory["slots"].as_array().expect("slots").iter().filter(|slot| slot[0].as_u64().unwrap_or(0) > 0).count()
@@ -689,7 +718,10 @@ fn records_a_match_with_heroes_abilities_and_items() {
         }
     }
     assert!(learned > 0, "the heroes learn abilities");
-    let hero = drafted[0];
+    let local = places(&game);
+    let hero = local.iter().find(|p| p.1 == LOCAL as u8 && heroes.contains(&p.2)).expect("the local player's hero is on the field").0;
+    let home = local.iter().find(|p| p.1 == LOCAL as u8 && p.2.starts_with("courier")).expect("the local player's courier spawns at start").3;
+    assert!(walk_to(&mut game, hero, home, 1500), "the local hero walks to its home shop");
     call(&mut game, "select", json!({ "ids": [hero], "player": LOCAL, "pubkey": OWNER }));
     let branches = item_id(&game, "branches");
     let items_before = inventory_items(&game, hero);
