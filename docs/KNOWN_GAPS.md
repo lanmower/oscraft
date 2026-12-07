@@ -21,3 +21,13 @@ scenarios/moba/weapon_feel_688g.tsv (and the bota and moba-acronyms copies) has 
 Decision: no blank is filled. The lag baseline measures input-to-motion latency; it does not give a unit's swing, homing or arc, so any value chosen from it would be invented game data. The five blanks stay blank until a source (6.88g unit.ini or a measured weapon) provides one. Reversal: fill a row when its source is recorded in the evidence column.
 
 Witness: `awk -F'\t' 'NR>1 && $3==""' scenarios/moba/weapon_feel_688g.tsv | wc -l` gives 13 (backswing_ms blanks).
+
+## Queue item 9 inventory (2026-12-07): the three named gaps are not in these tables
+
+- Ability icon rows: scenarios/{bota,moba}/assets/icons/ABILITY-ICONS.tsv has 632 rows each. Every icon file exists and is non-empty; a pixel check (/workspace/tmp/oscraft/icons/blank_check.py, PNG decode) finds 0 uniform icons in either pack. No "43 blank ability icon rows" exists in this table.
+- Bota ability table: scenarios/bota/abilities-inventory.tsv has 1765 rows; 0 rows have a blank cell in hero, slot, ability, kind or recipe. scenarios/bota/abilities_688g.tsv has 0 blank rows. No blank bota ability row exists here.
+- Foliage beds: scenarios/bota/assets/sounds and scenarios/moba/assets/sounds each hold foliage_bed_01 to foliage_bed_10 (10 each). The bota build script (scenarios/bota/tools/build-foliage-beds.py) already writes them from --source and --reference.
+
+Decision: nothing is changed. The queue names 43 rows and a blank bota table, and this repo has neither. The owner needs to name the table or file those rows are in before any fill is chosen; until then item 9's three sub-tasks are blocked on that fact.
+
+Witness: `awk -F'\t' 'NR>3 && $3==""' scenarios/bota/assets/icons/ABILITY-ICONS.tsv | wc -l` is 0 (the path column is read after the three-line header), and `tail -n +2 scenarios/bota/abilities-inventory.tsv | awk -F'\t' '$1==""||$2==""||$3==""||$4==""||$5==""' | wc -l` is 0.
