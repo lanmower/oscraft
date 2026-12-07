@@ -77,3 +77,4 @@ opencode.jsonc
 .bota-identifier-before.tsv
 
 core.*
+.mapexport-cache/
