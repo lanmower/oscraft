@@ -3815,6 +3815,7 @@ if (params.get("ci") === "1") {
   window.__ciFrames = [];
   window.__ciUnits = () => currentUnits().map((u) => ({ id: u.id, x: u.x, z: u.z, player: u.player, type: u.type, modeled: !!unitMeshes[u.type] }));
   window.__ciShown = () => shownUnits().map((u) => ({ id: u.id, x: u.x, z: u.z, player: u.player, type: u.type }));
+  window.__ciCooldown = (unit, slot) => (localGame ? localGame.ability_cooldown(unit, slot) : -1);
   window.__ciRoster = () => simUnits().map((u) => ({ id: u.id, x: u.x, z: u.z, player: u.player, type: u.type, heading: u.simHeading }));
   window.__ciOrder = (unitId, x, z) => session.broadcast(sendOrder(unitId, x, z));
   window.__ciMove = (unitId, x, z) => commands.order(unitId, x, z);

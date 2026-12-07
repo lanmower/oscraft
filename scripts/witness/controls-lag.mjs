@@ -222,7 +222,7 @@ try {
   const steps = {};
   steps.mode = await cdp.evaluate("window.oscraft.lobby('mode', { code: 'ap' })");
   steps.claim = await cdp.evaluate("window.oscraft.lobby('claim', { slot: 0 })");
-  await waitFor("the hero list", () => cdp.evaluate("[...document.querySelectorAll('.flow-hero')].some((e) => e.dataset.acro === 'PUD')").catch(() => false), 60000);
+  await waitFor("the hero list", () => cdp.evaluate("document.getElementById('gui-flow')?.dataset.stage === 'hero' && [...document.querySelectorAll('.flow-hero')].some((e) => e.dataset.acro === 'PUD')").catch(() => false), 120000);
   await cdp.evaluate("[...document.querySelectorAll('.flow-hero')].find((e) => e.dataset.acro === 'PUD').click(); true");
   await waitFor("the podium", () => cdp.evaluate("document.getElementById('gui-flow')?.dataset.stage === 'podium'").catch(() => false), 60000);
   steps.fill = await clickWhenEnabled(cdp, "Fill with bots", 60000);
@@ -243,6 +243,46 @@ try {
   const readLog = () => cdp.evaluate("JSON.stringify(window.__lag)").then(JSON.parse);
   const heroAt = async () => cdp.evaluate("(() => { const u = window.__ciShown().find((x) => x.id === window.__lag.hero); return u ? { x: u.x, z: u.z } : null; })()");
 
+  if (process.env.CAST_PROBE === "1") {
+    const lockButton = await cdp.evaluate("(() => { const el = document.getElementById('hero-lock'); if (!el) return null; const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return { onclick: typeof el.onclick, display: cs.display, flow: document.body.dataset.flow ?? null, x: r.x + r.width / 2, y: r.y + r.height / 2, w: r.width, h: r.height }; })()");
+    const hitBefore = lockButton ? await cdp.evaluate(`(() => { const el = document.elementFromPoint(${lockButton.x}, ${lockButton.y}); return el ? { id: el.id, cls: String(el.className).slice(0, 60), tag: el.tagName } : null; })()`) : null;
+    const ariaBefore = await cdp.evaluate("document.getElementById('hero-lock')?.getAttribute('aria-pressed') ?? null");
+    if (ariaBefore !== "true" && lockButton && lockButton.w > 0) {
+      await cdp.send("Input.dispatchMouseEvent", { type: "mousePressed", x: lockButton.x, y: lockButton.y, button: "left", clickCount: 1 });
+      await cdp.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: lockButton.x, y: lockButton.y, button: "left", clickCount: 1 });
+    } else if (ariaBefore !== "true") {
+      await cdp.evaluate("document.getElementById('hero-lock').click(); true");
+    }
+    let lockOn = false;
+    for (let i = 0; i < 30 && !lockOn; i += 1) {
+      await sleep(100);
+      lockOn = (await cdp.evaluate("document.getElementById('hero-lock')?.getAttribute('aria-pressed') ?? null")) === "true";
+    }
+    const lock = { lockOn, button: lockButton, hitBefore, ariaBefore, ariaAfter: await cdp.evaluate("document.getElementById('hero-lock')?.getAttribute('aria-pressed') ?? null"), html: await cdp.evaluate("document.getElementById('hero-lock')?.outerHTML.slice(0, 200) ?? null") };
+    const learned = await cdp.evaluate(`window.__ciLearn(${heroId}, 0)`);
+    await sleep(300);
+    const cooldownAt = (slot) => cdp.evaluate(`window.__ciCooldown(${heroId}, ${slot})`);
+    const before = await cooldownAt(0);
+    const pressedAt = await cdp.evaluate("(() => { window.__lagPad.buttons[0].pressed = true; window.__lagPad.buttons[0].value = 1; return performance.now(); })()");
+    let firedAt = null;
+    let cooldownAtFire = null;
+    for (const until = Date.now() + 8000; Date.now() < until && firedAt === null; ) {
+      const value = await cooldownAt(0);
+      if (value > 0) {
+        cooldownAtFire = value;
+        firedAt = await cdp.evaluate("performance.now()");
+      } else {
+        await sleep(16);
+      }
+    }
+    await cdp.evaluate("(() => { window.__lagPad.buttons[0].pressed = false; window.__lagPad.buttons[0].value = 0; return true; })()");
+    const castProbe = { heroId, lock, learned, before, presses: 1, oneHand: lockOn, fired: firedAt !== null, cooldownAtFire, latencyMs: firedAt === null ? null : firedAt - pressedAt, events: events.slice(-12) };
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    fs.writeFileSync(out, JSON.stringify({ castProbe }, null, 2) + "\n");
+    console.log("CASTPROBE " + JSON.stringify({ fired: castProbe.fired, latencyMs: castProbe.latencyMs, before }));
+    exitCode = castProbe.fired && lockOn ? 0 : 1;
+    process.exit(exitCode);
+  }
   if (process.env.RESTORE_CHECK === "1") {
     const readTicks = () => cdp.evaluate("Number(document.body.dataset.ticks ?? 0)").catch(() => 0);
     await waitFor("the host to pass tick 650", async () => (await readTicks()) >= 650, 180000);
