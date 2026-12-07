@@ -13,3 +13,11 @@ Failing assertion (window oscraft-heroes-rec, tree 8286f587, heroes3/rerun, 451.
 Next step: match the base by kind prefix "base_" and the owner's side, walk the hero there, then rerun the window. The purchase may still fail; if it does, its feedback line (HEROBUY) is the next evidence.
 
 Evidence: the logs under /workspace/tmp/oscraft/heroes2, heroes3, heroes4, heroes5 and heroes3/rerun (heroes-ticket.log in each).
+
+## Weapon-feel blanks (queue item 9, decided 2026-12-07)
+
+scenarios/moba/weapon_feel_688g.tsv (and the bota and moba-acronyms copies) has 83 rows: 13 blank backswing_ms, 62 blank homing, 64 blank arc, 10 rows with an evidence entry. The queue asked for five blanks chosen against the measured lag in docs/evidence/controls-lag-baseline.json (arrow p50 6.9 ms, p90 52.2 ms, one 2076 ms outlier).
+
+Decision: no blank is filled. The lag baseline measures input-to-motion latency; it does not give a unit's swing, homing or arc, so any value chosen from it would be invented game data. The five blanks stay blank until a source (6.88g unit.ini or a measured weapon) provides one. Reversal: fill a row when its source is recorded in the evidence column.
+
+Witness: `awk -F'\t' 'NR>1 && $3==""' scenarios/moba/weapon_feel_688g.tsv | wc -l` gives 13 (backswing_ms blanks).
