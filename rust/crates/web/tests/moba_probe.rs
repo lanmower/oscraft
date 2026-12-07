@@ -720,8 +720,12 @@ fn records_a_match_with_heroes_abilities_and_items() {
     assert!(learned > 0, "the heroes learn abilities");
     let local = places(&game);
     let hero = local.iter().find(|p| p.1 == LOCAL as u8 && heroes.contains(&p.2)).expect("the local player's hero is on the field").0;
-    let home = local.iter().find(|p| p.1 == LOCAL as u8 && p.2.starts_with("courier")).expect("the local player's courier spawns at start").3;
-    assert!(walk_to(&mut game, hero, home, 1500), "the local hero walks to its home shop");
+    let base = local.iter().find(|p| p.1 == LOCAL as u8 && p.2 == "base").expect("the local player's base is on the field").3;
+    assert!(game.order_move(hero, base.0 as f32, base.1 as f32), "the hero takes a move order to its base");
+    advance(&mut game, 1500);
+    let at = places(&game).into_iter().find(|p| p.0 == hero).map(|p| p.3).expect("the hero is alive");
+    println!("HEROWALK to_base_distance {:.2}", distance(at, base));
+    assert!(distance(at, base) <= 4.0, "the hero reached its base (distance {:.2})", distance(at, base));
     call(&mut game, "select", json!({ "ids": [hero], "player": LOCAL, "pubkey": OWNER }));
     let branches = item_id(&game, "branches");
     let items_before = inventory_items(&game, hero);
