@@ -654,3 +654,60 @@ fn probe_skill_bar_states() {
         assert_eq!(cell.get("call").is_none(), unavailable, "a dimmed or hidden cell is not cast: {cell}");
     }
 }
+
+fn item_id(game: &Game, name: &str) -> u32 {
+    let catalog: Value = serde_json::from_str(&game.item_catalog_json()).expect("item catalog json");
+    catalog
+        .as_array()
+        .expect("item catalog array")
+        .iter()
+        .find(|item| item["name"] == name)
+        .and_then(|item| item["id"].as_u64())
+        .unwrap_or_else(|| panic!("item {name}")) as u32
+}
+
+fn inventory_items(game: &Game, unit: u32) -> usize {
+    let inventory: Value = serde_json::from_str(&game.inventory_json(unit)).expect("inventory json");
+    inventory["slots"].as_array().expect("slots").iter().filter(|slot| slot[0].as_u64().unwrap_or(0) > 0).count()
+}
+
+#[test]
+fn records_a_match_with_heroes_abilities_and_items() {
+    let dir = scenario_dir();
+    let image = image_for(&dir);
+    let (mut game, heroes) = start_match(&dir, &image);
+    let drafted: Vec<u32> = alive_units(&game).into_iter().filter(|unit| heroes.contains(&unit.kind)).map(|unit| unit.id).collect();
+    assert!(drafted.len() >= 2, "heroes are on the field after the start: {}", drafted.len());
+    let mut learned = 0;
+    for hero in &drafted {
+        for slot in 0..4u32 {
+            if game.skill_up(*hero, slot) {
+                learned += 1;
+            }
+        }
+    }
+    assert!(learned > 0, "the heroes learn abilities");
+    let hero = drafted[0];
+    call(&mut game, "select", json!({ "ids": [hero], "player": LOCAL, "pubkey": OWNER }));
+    let branches = item_id(&game, "branches");
+    let items_before = inventory_items(&game, hero);
+    let gold_before = game.gold(LOCAL as u8);
+    ui(&mut game, "buy", json!({ "item": branches }));
+    let bought = inventory_items(&game, hero) > items_before;
+    assert!(bought, "the hero buys branches (gold {gold_before} -> {})", game.gold(LOCAL as u8));
+    advance(&mut game, 1280);
+    let text = game.replay_text();
+    let out = std::env::var_os("HERO_REPLAY_OUT").map(PathBuf::from).expect("set HERO_REPLAY_OUT to the scratch file for the hero recording");
+    std::fs::write(&out, &text).expect("write the hero recording");
+    let mut replayed = Game::new(&image).expect("game");
+    replayed.replay_load(&text).expect("the recording loads");
+    let end = replayed.replay_end();
+    loop {
+        let at = replayed.replay_step(64).expect("replay step");
+        if at >= end {
+            break;
+        }
+    }
+    assert_eq!(replayed.replay_incomplete(), -1, "the recording replays to its end with every checkpoint matching");
+    println!("HEROREC drafted {} learned {} bought {} gold {gold_before} replay_end {end} replay_bytes {}", drafted.len(), learned, bought, text.len());
+}
