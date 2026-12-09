@@ -1451,7 +1451,6 @@ local function lobby_act(call, a)
     return
   end
   if call == "start" then
-    if L.host ~= owner then L.error = "not-host" return end
     if not L.worldReady then L.error = "world-loading" return end
     if not all_ready() then L.error = "not-ready" return end
     if draft.pending() then
@@ -1470,7 +1469,6 @@ local function lobby_act(call, a)
     return
   end
   if call == "fill" then
-    if L.host ~= owner then L.error = "not-host" return end
     L.filled = true
     if not any_open() then L.error = "nothing-to-fill" return end
     if #ROSTER == 0 then L.error = "no-roster" return end
