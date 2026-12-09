@@ -1441,7 +1441,11 @@ local function lobby_act(call, a)
     return
   end
   if call == "world_ready" then
-    if L.host ~= owner then L.error = "not-host" return end
+    local seated = false
+    for _, s in ipairs(L.slots) do
+      if s.owner == owner then seated = true end
+    end
+    if not seated then L.error = "not-seated" return end
     L.worldReady = true
     return
   end

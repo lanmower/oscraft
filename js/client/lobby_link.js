@@ -16,8 +16,8 @@ export function replayHeldCalls(held, { hasHost }) {
   return held.splice(0);
 }
 
-export function worldReadyRoute({ hosting, peer, built, phase, confirmedFor, game, lobbyHost, me }) {
-  const send = !peer && built && !!game && phase === "lobby" && confirmedFor !== game && (hosting || lobbyHost === me);
+export function worldReadyRoute({ hosting, built, phase, confirmedFor, game, lobbyHost, me }) {
+  const send = built && !!game && phase === "lobby" && confirmedFor !== game;
   return { send, registerHost: send && hosting && lobbyHost !== me };
 }
 

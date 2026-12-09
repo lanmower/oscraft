@@ -18,13 +18,13 @@ expect(otherHost.send === true && otherHost.registerHost === true, "a lobby show
 expect(worldReadyRoute({ ...host, confirmedFor: game }).send === false, "a confirmed game is not announced again");
 expect(worldReadyRoute({ ...host, confirmedFor: { id: "game-b" } }).send === true, "a new game object is announced again, so a rematch is not stranded");
 expect(worldReadyRoute({ ...host, built: false }).send === false, "an unbuilt world is not announced");
-expect(worldReadyRoute({ ...host, peer: true }).send === false, "a peer page does not announce a world");
+expect(worldReadyRoute({ ...host, peer: true }).send === true, "a peer page that built its world announces it");
 expect(worldReadyRoute({ ...host, phase: "loading" }).send === false, "the announcement is only sent in the lobby phase");
 expect(worldReadyRoute({ ...host, game: null }).send === false, "no game means no announcement");
 
 const soloHost = worldReadyRoute({ ...host, hosting: false });
 expect(soloHost.send === true && soloHost.registerHost === false, "a solo page that the lobby names as host announces without registering");
-expect(worldReadyRoute({ ...host, hosting: false, lobbyHost: "someone-else" }).send === false, "a page that is not the lobby host does not announce");
+expect(worldReadyRoute({ ...host, hosting: false, lobbyHost: "someone-else" }).send === true, "a seated page that is not the lobby host announces its built world");
 
 const oneShot = (route) => ({ ...route, registerHost: false });
 let caught = false;
