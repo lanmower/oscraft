@@ -294,7 +294,9 @@ button.flow-mode:disabled { cursor: default; opacity: .6; }
       start.type = "button";
       start.disabled = state.worldReady !== true || !seats.every((s) => s.owner && s.ready);
       start.addEventListener("click", () => act("start", {}));
-      bar.append(fill, start);
+      const startWait = state.worldReady !== true ? "World loading…" : seats.every((s) => s.owner && s.ready) ? "" : "Waiting for every seat to be ready";
+      start.title = startWait;
+      bar.append(fill, start, node("div", "flow-start-note", startWait));
     }
     return bar;
   };
