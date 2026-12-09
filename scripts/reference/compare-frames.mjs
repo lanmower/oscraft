@@ -61,6 +61,7 @@ for (const name of names) {
     continue;
   }
   let sum = 0;
+  let tickFailed = false;
   for (let y = 0; y < a.h; y++) {
     const ra = a.rows[y];
     const rb = b.rows[y];
@@ -71,14 +72,15 @@ for (const name of names) {
   }
   const mean = sum / (a.w * a.h * 3);
   const ok = mean <= tolerance;
-  if (!ok) failed += 1;
+  if (!ok) tickFailed = true;
   let line = `${name} mean ${mean.toFixed(3)} ${ok ? "ok" : "FAIL"}`;
   if (grid) {
     const worst = regionErrors(a, b, grid);
     const regionOk = worst.mean <= regionTolerance;
-    if (!regionOk) failed += 1;
+    if (!regionOk) tickFailed = true;
     line += ` region-max ${worst.mean.toFixed(3)} at ${worst.col},${worst.row} of ${grid[0]}x${grid[1]} ${regionOk ? "ok" : "FAIL"}`;
   }
+  if (tickFailed) failed += 1;
   console.log(line);
 }
 console.log(`compare-frames: ${names.length - failed} of ${names.length} within mean absolute error ${tolerance}${grid ? ` and region tolerance ${regionTolerance}` : ""}`);
