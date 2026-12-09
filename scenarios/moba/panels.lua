@@ -1431,7 +1431,6 @@ local function lobby_act(call, a)
   L.calls = (L.calls or 0) + 1
   if draft.blocks(call) then L.error = "draft-running" return end
   if call == "mode" then
-    if L.host ~= nil and L.host ~= owner then L.error = "not-host" return end
     local ok, why = modes.toggle(a.code)
     if not ok then L.error = "mode-" .. why return end
     draft.reset()
@@ -1498,7 +1497,6 @@ local function lobby_act(call, a)
     local seat_owner = a.seat_owner
     local index = (a.slot or -1) + 1
     if seat_owner == nil or seat_owner == "" or index < 1 or index > SLOT_COUNT then L.error = "bad-slot" return end
-    if L.host ~= nil and L.host ~= owner then L.error = "not-host" return end
     local seat = L.slots[index]
     if seat.owner ~= nil then L.error = "slot-taken" return end
     seat.owner = seat_owner
@@ -1532,7 +1530,6 @@ local function lobby_act(call, a)
       end
     end
   elseif call == "remove" then
-    if L.host ~= owner then L.error = "not-host" return end
     if s.owner == nil then L.error = "slot-empty" return end
     local removed = s.owner
     s.owner, s.hero, s.ready, s.bot = nil, nil, false, false

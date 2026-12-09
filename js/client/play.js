@@ -325,7 +325,12 @@ function sendInput(name, args) {
     return;
   }
   if (route.queue) heldLobbyCalls.push({ name, args });
-  if (route.apply) applyLocalInput(name, localApplyArgs({ name, args, hosting }));
+  if (route.apply) applyLocalInput(name, withOwnerPubkey(name, localApplyArgs({ name, args, hosting })));
+}
+
+function withOwnerPubkey(name, args) {
+  if (name !== "ui" || args.pubkey !== undefined) return args;
+  return { ...args, pubkey: auth.pubkey || LOCAL_OWNER_ID };
 }
 
 function applyLocalInput(name, args) {
