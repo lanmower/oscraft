@@ -295,7 +295,7 @@ button.flow-mode:disabled { cursor: default; opacity: .6; }
       start.disabled = state.worldReady !== true || !seats.every((s) => s.owner && s.ready);
       start.addEventListener("click", () => act("start", {}));
       bar.append(fill, start);
-    } else if (state.host) {
+    } else {
       bar.append(node("div", "flow-host-note", "Only the host fills seats with bots or starts the match."));
     }
     return bar;
