@@ -58,3 +58,10 @@ Decision: no code change. The probe's pass does not depend on these requests. Wi
 Removed with git rm in 65112ab1 (history keeps them): scripts/dev/duel-mod-oracle-run.sh, scripts/reference/check-moba-frame-witness.mjs, scripts/witness/gen-moba-turn-rates.mjs, scripts/witness/trace-long-tasks.mjs. Kept: capture-moba-bands.sh, page-diagnose.mjs and pick-targeted-item.mjs (called by path in the window scripts) and gen-moba-camps.mjs (bevy's generator).
 
 Witness: scriptsweep window on 65112ab1, /workspace/tmp/oscraft/scriptsweep/witness-result.txt: the five kept scripts parse, each removed name is referenced 0 times in the tree, each removed file is gone, WITNESS_RC 0.
+
+## Open at the end of the 2026-12-09 run
+
+- Browser witness, open: the one-player lobby witness (Join, Ready, Fill with bots, then Start match enabled) for 8f584cdd and the Start-state witness for 35ddfc61 cannot run. The playwriter browser returns no output (gm reports tabs unavailable), so the page behaviour is not witnessed. The staged build is /workspace/tmp/oscraft/worldready/site (STAGE_RC 0). The non-browser checks pass: the world-ready route check (12 cases) and the seated-player gate in the staged JS.
+- Queue item 3 (cutover): blocked on bevy. It needs bevy's library crate and web game, which are in bevy's tree; oscraft changes made now would be deleted by the cutover.
+- Queue item 8 (chat, sound, editor in the Bevy web game): blocked on bevy for the same reason; the queue says work in the JS client would be deleted.
+- Per-region comparator: verified on the gate (compare-regions/verify-result.txt, VERIFY_RC 0, tree 8f584cdd).
