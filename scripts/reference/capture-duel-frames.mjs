@@ -129,6 +129,14 @@ async function waitFor(label, probe, ms) {
   }
 }
 
+async function probeValue(evaluateExpression, ms) {
+  try {
+    return { value: await cdp.evaluate(evaluateExpression, ms), error: null };
+  } catch (error) {
+    return { value: null, error: error.message };
+  }
+}
+
 const events = [];
 let server = null;
 let child = null;
@@ -200,7 +208,14 @@ try {
     process.exit(stopped.profile ? 0 : 1);
   }
   stage("page: waiting for the world to build");
-  await waitFor("the world", () => cdp.evaluate("typeof window.__ciWorldReady === 'function' && window.__ciWorldReady() === true", 15000).catch(() => false), DEADLINE.world);
+  let worldProbe = { value: null, error: "not probed yet" };
+  await waitFor("the world", async () => {
+    worldProbe = await probeValue("typeof window.__ciWorldReady === 'function' && window.__ciWorldReady() === true", 15000);
+    if (worldProbe.error) stage(`world probe: ${worldProbe.error}`);
+    return worldProbe.value === true;
+  }, DEADLINE.world).catch((error) => {
+    throw new Error(`${error.message}; last world probe: ${worldProbe.error ?? `value ${JSON.stringify(worldProbe.value)}`}`);
+  });
   stage("page: world built");
   stage(`replay: loading ${replayText.length} bytes`);
   const loaded = await within(cdp.evaluate(`window.__ciCaptureLoad(${JSON.stringify(replayText)})`, DEADLINE.replay), DEADLINE.replay + 5000, "the replay load");
@@ -213,8 +228,9 @@ try {
   for (const [index, tick] of ticks.entries()) {
     const label = `frame ${index + 1}/${ticks.length} tick ${tick}`;
     stage(`${label}: checking the run`);
-    const alive = await cdp.evaluate(`typeof window.__ciCaptureFrame === 'function'`, 15000).catch(() => false);
-    if (!alive) {
+    const alive = await probeValue(`typeof window.__ciCaptureFrame === 'function'`, 15000);
+    if (alive.error) throw new Error(`the page did not answer before tick ${tick}: ${alive.error}`);
+    if (alive.value !== true) {
       throw new Error(`the page reloaded before tick ${tick}: its capture hooks are gone`);
     }
     stage(`${label}: drawing`);
