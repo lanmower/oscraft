@@ -65,3 +65,10 @@ Witness: scriptsweep window on 65112ab1, /workspace/tmp/oscraft/scriptsweep/witn
 - Queue item 3 (cutover): blocked on bevy. It needs bevy's library crate and web game, which are in bevy's tree; oscraft changes made now would be deleted by the cutover.
 - Queue item 8 (chat, sound, editor in the Bevy web game): blocked on bevy for the same reason; the queue says work in the JS client would be deleted.
 - Per-region comparator: verified on the gate (compare-regions/verify-result.txt, VERIFY_RC 0, tree 8f584cdd).
+
+## Queue items 2, 6, 9 and 10 (2026-12-10)
+
+- Item 2, start-state diff: the labelled diff is scripts/reference/diff-start-trace.mjs (witness: identical traces 0 rows differ; a one-byte change reports its label, exit 1). The oscraft production start trace is /workspace/tmp/oscraft/start-trace/oscraft-start.tsv (418202 rows, START_RC 0). Open: bevy's start trace (44ec312 labels) is not on this machine; the mismatch is not located until bevy writes its rows.
+- Item 6, moba frame determinism: the bandA-1 second capture failed (/workspace/tmp/oscraft/frame6/capture.log, CAP_RC 1): the staged page never built the world, and CDP Runtime.evaluate timed out. check-moba-frame-witness.mjs was removed in 65112ab1, so no checker exists; per-region MAE waits on bevy's moba frames.
+- Item 9, content blanks: the decided blanks stay blank. Counts: bota ability icon paths 0 blank, bota ability cells 0 blank, foliage beds 10 per pack, moba items name_688g 165 blank, ability code_688g 133 blank, hero side 127 blank. Each fill needs a source this repo does not hold.
+- Item 10, cleanup: no core dump was found, so no backtrace exists to extract; no hy3d optional artifact file exists in this tree. One .dev-site-* staging copy was removed (regenerable, gitignored).
