@@ -72,3 +72,11 @@ Witness: scriptsweep window on 65112ab1, /workspace/tmp/oscraft/scriptsweep/witn
 - Item 6, moba frame determinism: the bandA-1 second capture failed (/workspace/tmp/oscraft/frame6/capture.log, CAP_RC 1): the staged page never built the world, and CDP Runtime.evaluate timed out. check-moba-frame-witness.mjs was removed in 65112ab1, so no checker exists; per-region MAE waits on bevy's moba frames.
 - Item 9, content blanks: the decided blanks stay blank. Counts: bota ability icon paths 0 blank, bota ability cells 0 blank, foliage beds 10 per pack, moba items name_688g 165 blank, ability code_688g 133 blank, hero side 127 blank. Each fill needs a source this repo does not hold.
 - Item 10, cleanup: no core dump was found, so no backtrace exists to extract; no hy3d optional artifact file exists in this tree. One .dev-site-* staging copy was removed (regenerable, gitignored).
+
+## Item 6 capture: the page answers "Connection blocked by network allowlist" (2026-12-10)
+
+- Environment: HTTP_PROXY and HTTPS_PROXY are http://127.0.0.1:3129; no_proxy lists 127.0.0.1. The listener on 3129 is python3 (ss -ltnp shows pid 12, the sandbox proxy).
+- Checked: curl through that proxy returns 200 and the real page for the staged server on a fixed port and for the capture's page URL; headless gpu-chrome --dump-dom loads a fixed-port page and an ephemeral-port page with no block text.
+- The block text appears only in capture-duel-frames.mjs's own Chromium: headed, with --remote-debugging-port and about:blank (lines 182-188). The cause of that difference is not isolated.
+- Evidence: /workspace/tmp/oscraft/frame6/capture.log (third run, CAP_RC 1, last world probe value false, page text "Connection blocked by network allowlist"); /workspace/tmp/oscraft/proxyprobe/result.txt and result2.txt.
+- The probe now reports its real CDP error (commit 11a58c8b).
