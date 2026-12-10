@@ -179,10 +179,13 @@ try {
   profile = fs.mkdtempSync(path.join(os.tmpdir(), "oscraft-capture-"));
   const chromium = process.env.CHROMIUM_PATH ?? "/usr/bin/chromium";
   stage(`launch: starting chromium on port ${port}`);
+  const httpProxy = process.env.HTTP_PROXY || process.env.http_proxy;
+  const proxyArgs = httpProxy ? [`--proxy-server=${httpProxy}`, "--proxy-bypass-rules=localhost,127.0.0.1,[::1]"] : [];
   child = spawn(chromium, [
     `--user-data-dir=${profile}`, `--remote-debugging-port=${port}`, "--remote-debugging-address=127.0.0.1",
     "--no-first-run", "--no-default-browser-check", "--no-sandbox", "--disable-dev-shm-usage",
     "--ignore-gpu-blocklist",
+    ...proxyArgs,
     ...(process.env.CHROMIUM_EXTRA_FLAGS ?? "").split(" ").filter(Boolean),
     "about:blank",
   ], { stdio: "ignore", detached: true });
