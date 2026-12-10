@@ -92,3 +92,15 @@ Witness: scriptsweep window on 65112ab1, /workspace/tmp/oscraft/scriptsweep/witn
 
 - Item 9 witness: node /workspace/tmp/oscraft/frame6/blank-counts.mjs /data/workspace/oscraft: ability icons 0 blank path, bota ability cells 0 blank, moba items name_688g 165 blank, ability code_688g 133 blank, hero side 127 blank. The decided blanks stay blank.
 - Item 10 witness: no core dump under /workspace/tmp/oscraft, /workspace/oscraft or /data/workspace/oscraft; no hy3d optional artifact file in the tree. Nothing deleted this turn.
+
+## Item 6 determinism result (2026-12-10, second and third captures)
+
+- Captures: bandA-1-second and bandA-1-third, both through the gate on aa41843d (ticket oscraft-frame-bandA1-pac and oscraft-frame-bandA1-third), each CAP_RC 0, CAPTURE_OK frames=10.
+- Second against third: 10 of 10 frame hashes equal. The capture is deterministic on this host.
+- Committed reference (scenarios/moba/replays/frame-witness/bandA-1.SHA256SUMS): 0 of 10 equal to either capture. The reference predates the current build, so it is stale rather than a sign of nondeterminism. Updating it is an owner decision with a --record commit; nothing was overwritten.
+- Comparison script: /workspace/tmp/oscraft/frame6/cmp-frames.mjs (manual sha256; check-moba-frame-witness.mjs was removed in 65112ab1).
+
+## Items 9 and 10 witness (2026-12-10)
+
+- Item 9: node /workspace/tmp/oscraft/frame6/blank-counts.mjs: ability icons 0 blank path, bota ability cells 0 blank, moba items name_688g 165, ability code_688g 133, hero side 127. The decided blanks stay.
+- Item 10: no core dump under /workspace/tmp/oscraft, /workspace/oscraft or /data/workspace/oscraft; no hy3d optional artifact (9ec9e60f hash name) in the tree; no .dev-site-* left. Nothing deleted.
