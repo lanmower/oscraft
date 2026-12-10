@@ -7,6 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { contentType } from "../dev/mime.mjs";
+import { proxyPacArgs } from "../lib/proxy-pac.mjs";
 import { sleep } from "../lib/sleep.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -42,12 +43,6 @@ function within(promise, ms, what) {
     timer = setTimeout(() => reject(new Error(`${what} exceeded ${ms} ms`)), ms);
   });
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
-}
-
-function proxyPacUrl(httpProxy) {
-  const hostPort = new URL(httpProxy).host;
-  const script = `function FindProxyForURL(url, host) { if (host === "127.0.0.1" || host === "localhost" || host === "[::1]") return "DIRECT"; return "PROXY ${hostPort}"; }`;
-  return `data:application/x-ns-proxy-autoconfig,${encodeURIComponent(script)}`;
 }
 
 function serve() {
@@ -185,8 +180,7 @@ try {
   profile = fs.mkdtempSync(path.join(os.tmpdir(), "oscraft-capture-"));
   const chromium = process.env.CHROMIUM_PATH ?? "/usr/bin/chromium";
   stage(`launch: starting chromium on port ${port}`);
-  const httpProxy = process.env.HTTP_PROXY || process.env.http_proxy;
-  const proxyArgs = httpProxy ? [`--proxy-pac-url=${proxyPacUrl(httpProxy)}`] : [];
+  const proxyArgs = proxyPacArgs(process.env);
   child = spawn(chromium, [
     `--user-data-dir=${profile}`, `--remote-debugging-port=${port}`, "--remote-debugging-address=127.0.0.1",
     "--no-first-run", "--no-default-browser-check", "--no-sandbox", "--disable-dev-shm-usage",
