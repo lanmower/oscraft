@@ -80,3 +80,15 @@ Witness: scriptsweep window on 65112ab1, /workspace/tmp/oscraft/scriptsweep/witn
 - The block text appears only in capture-duel-frames.mjs's own Chromium: headed, with --remote-debugging-port and about:blank (lines 182-188). The cause of that difference is not isolated.
 - Evidence: /workspace/tmp/oscraft/frame6/capture.log (third run, CAP_RC 1, last world probe value false, page text "Connection blocked by network allowlist"); /workspace/tmp/oscraft/proxyprobe/result.txt and result2.txt.
 - The probe now reports its real CDP error (commit 11a58c8b).
+
+## Item 6 moba frame determinism (2026-12-10)
+
+- The capture now loads: the capture's Chromium uses a PAC script that sends 127.0.0.1 and localhost direct and every other host through the sandbox proxy (commit 361f3a1d). Before, the proxy answered the local page with "Connection blocked by network allowlist" or "not found" (headless probe with the proxy variables set, against the same page without them: title loads).
+- Witness: bandA-1 second capture, gate ticket oscraft-frame-bandA1-pac, CAP_RC 0, CAPTURE_OK frames=10, out /workspace/tmp/oscraft/frame6/bandA-1-second.
+- Determinism result: NOT reproduced. The second capture's frame hashes differ from scenarios/moba/replays/frame-witness/bandA-1.SHA256SUMS on every frame (tick 64: f64b5765 against 77364713). Within the second capture, ticks 256 to 448 and 640 share one hash, as the committed sums also do, so the frames are stable within a run and differ from the committed run. Cause not isolated; the committed sums were captured on another machine state.
+- check-moba-frame-witness.mjs was removed in 65112ab1, so the comparison above is a manual sha256 comparison.
+
+## Item 9 and 10 (2026-12-10)
+
+- Item 9 witness: node /workspace/tmp/oscraft/frame6/blank-counts.mjs /data/workspace/oscraft: ability icons 0 blank path, bota ability cells 0 blank, moba items name_688g 165 blank, ability code_688g 133 blank, hero side 127 blank. The decided blanks stay blank.
+- Item 10 witness: no core dump under /workspace/tmp/oscraft, /workspace/oscraft or /data/workspace/oscraft; no hy3d optional artifact file in the tree. Nothing deleted this turn.
