@@ -44,6 +44,12 @@ function within(promise, ms, what) {
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }
 
+function proxyPacUrl(httpProxy) {
+  const hostPort = new URL(httpProxy).host;
+  const script = `function FindProxyForURL(url, host) { if (host === "127.0.0.1" || host === "localhost" || host === "[::1]") return "DIRECT"; return "PROXY ${hostPort}"; }`;
+  return `data:application/x-ns-proxy-autoconfig,${encodeURIComponent(script)}`;
+}
+
 function serve() {
   const server = http.createServer((req, res) => {
     const rel = decodeURIComponent((req.url ?? "/").split("?")[0]).replace(/^\/+/, "") || "index.html";
@@ -180,7 +186,7 @@ try {
   const chromium = process.env.CHROMIUM_PATH ?? "/usr/bin/chromium";
   stage(`launch: starting chromium on port ${port}`);
   const httpProxy = process.env.HTTP_PROXY || process.env.http_proxy;
-  const proxyArgs = httpProxy ? [`--proxy-server=${httpProxy}`, "--proxy-bypass-rules=localhost,127.0.0.1,[::1]"] : [];
+  const proxyArgs = httpProxy ? [`--proxy-pac-url=${proxyPacUrl(httpProxy)}`] : [];
   child = spawn(chromium, [
     `--user-data-dir=${profile}`, `--remote-debugging-port=${port}`, "--remote-debugging-address=127.0.0.1",
     "--no-first-run", "--no-default-browser-check", "--no-sandbox", "--disable-dev-shm-usage",
