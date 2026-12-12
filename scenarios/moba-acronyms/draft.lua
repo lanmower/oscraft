@@ -1024,7 +1024,8 @@ end
 
 function draft.clock(owner, ticks)
   if D == nil or D.done then return "draft-over" end
-  if lobby().host ~= owner then return "not-host" end
+  local host = lobby().host
+  if host ~= nil and host ~= "" and host ~= owner then return "not-host" end
   if type(ticks) ~= "number" or ticks < 1 or ticks > 4 * TPS then return "bad-slot" end
   draft.advance(math.floor(ticks))
   return nil

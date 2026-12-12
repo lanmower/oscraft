@@ -1441,7 +1441,11 @@ local function lobby_act(call, a)
     return
   end
   if call == "world_ready" then
-    if L.host ~= owner then L.error = "not-host" return end
+    local seated = false
+    for _, s in ipairs(L.slots) do
+      if s.owner == owner then seated = true end
+    end
+    if not seated then L.error = "not-seated" return end
     L.worldReady = true
     return
   end
@@ -1451,7 +1455,6 @@ local function lobby_act(call, a)
     return
   end
   if call == "start" then
-    if L.host ~= owner then L.error = "not-host" return end
     if not L.worldReady then L.error = "world-loading" return end
     if not all_ready() then L.error = "not-ready" return end
     if draft.pending() then
@@ -1470,7 +1473,6 @@ local function lobby_act(call, a)
     return
   end
   if call == "fill" then
-    if L.host ~= owner then L.error = "not-host" return end
     L.filled = true
     if not any_open() then L.error = "nothing-to-fill" return end
     if #ROSTER == 0 then L.error = "no-roster" return end
@@ -1530,7 +1532,7 @@ local function lobby_act(call, a)
       end
     end
   elseif call == "remove" then
-    if L.host ~= owner then L.error = "not-host" return end
+    if L.host ~= nil and L.host ~= owner then L.error = "not-host" return end
     if s.owner == nil then L.error = "slot-empty" return end
     local removed = s.owner
     s.owner, s.hero, s.ready, s.bot = nil, nil, false, false
