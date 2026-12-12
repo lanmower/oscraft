@@ -1,0 +1,107 @@
+{
+  "generator": "scenarios/bota/tools/gen-foliage-procedural.py",
+  "seed": 20261212,
+  "rate": 22050,
+  "beds": [
+    {
+      "name": "foliage_bed_01",
+      "type": "rustle_light",
+      "kind": "rustle",
+      "source": "GENERATED",
+      "method": "shaped noise: band-pass 1400-5200 Hz, amplitude LFO 0.45 Hz depth 0.45",
+      "reason": "no rustle source audio exists on the host, so the bed is synthesized and marked generated",
+      "seconds": 6,
+      "samples": 131418
+    },
+    {
+      "name": "foliage_bed_02",
+      "type": "rustle_dense",
+      "kind": "rustle",
+      "source": "GENERATED",
+      "method": "shaped noise: band-pass 900-3800 Hz, amplitude LFO 0.90 Hz depth 0.60",
+      "reason": "no rustle source audio exists on the host, so the bed is synthesized and marked generated",
+      "seconds": 6,
+      "samples": 131418
+    },
+    {
+      "name": "foliage_bed_03",
+      "type": "rustle_grass",
+      "kind": "rustle",
+      "source": "GENERATED",
+      "method": "shaped noise: band-pass 2200-7000 Hz, amplitude LFO 0.30 Hz depth 0.35",
+      "reason": "no rustle source audio exists on the host, so the bed is synthesized and marked generated",
+      "seconds": 6,
+      "samples": 131418
+    },
+    {
+      "name": "foliage_bed_04",
+      "type": "rustle_reeds",
+      "kind": "rustle",
+      "source": "GENERATED",
+      "method": "shaped noise: band-pass 600-2600 Hz, amplitude LFO 0.60 Hz depth 0.70",
+      "reason": "no rustle source audio exists on the host, so the bed is synthesized and marked generated",
+      "seconds": 6,
+      "samples": 131418
+    },
+    {
+      "name": "foliage_bed_05",
+      "type": "rustle_canopy",
+      "kind": "rustle",
+      "source": "GENERATED",
+      "method": "shaped noise: band-pass 500-2000 Hz, amplitude LFO 0.20 Hz depth 0.50",
+      "reason": "no rustle source audio exists on the host, so the bed is synthesized and marked generated",
+      "seconds": 6,
+      "samples": 131418
+    },
+    {
+      "name": "foliage_bed_06",
+      "type": "rustle_breeze",
+      "kind": "rustle",
+      "source": "GENERATED",
+      "method": "shaped noise: band-pass 1000-4500 Hz, amplitude LFO 0.15 Hz depth 0.80",
+      "reason": "no rustle source audio exists on the host, so the bed is synthesized and marked generated",
+      "seconds": 6,
+      "samples": 131418
+    },
+    {
+      "name": "foliage_bed_07",
+      "type": "bird_chirp",
+      "kind": "bird",
+      "source": "GENERATED",
+      "method": "shaped noise: band-pass 2800-6200 Hz, sparse bursts 1.60 per s, 0.09 s each",
+      "reason": "no rustle source audio exists on the host, so the bed is synthesized and marked generated",
+      "seconds": 6,
+      "samples": 131418
+    },
+    {
+      "name": "foliage_bed_08",
+      "type": "bird_warble",
+      "kind": "bird",
+      "source": "GENERATED",
+      "method": "shaped noise: band-pass 2000-4800 Hz, sparse bursts 0.80 per s, 0.22 s each",
+      "reason": "no rustle source audio exists on the host, so the bed is synthesized and marked generated",
+      "seconds": 6,
+      "samples": 131418
+    },
+    {
+      "name": "foliage_bed_09",
+      "type": "bird_trill",
+      "kind": "bird",
+      "source": "GENERATED",
+      "method": "shaped noise: band-pass 3500-7500 Hz, sparse bursts 2.40 per s, 0.05 s each",
+      "reason": "no rustle source audio exists on the host, so the bed is synthesized and marked generated",
+      "seconds": 6,
+      "samples": 131418
+    },
+    {
+      "name": "foliage_bed_10",
+      "type": "bird_call",
+      "kind": "bird",
+      "source": "GENERATED",
+      "method": "shaped noise: band-pass 1500-3600 Hz, sparse bursts 0.50 per s, 0.35 s each",
+      "reason": "no rustle source audio exists on the host, so the bed is synthesized and marked generated",
+      "seconds": 6,
+      "samples": 131418
+    }
+  ]
+}
