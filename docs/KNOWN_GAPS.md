@@ -116,3 +116,8 @@ Witness: scriptsweep window on 65112ab1, /workspace/tmp/oscraft/scriptsweep/witn
 
 - Foliage beds: the 10 beds in scenarios/bota and scenarios/moba are now synthesized (scenarios/bota/tools/gen-foliage-procedural.py, seed 20261212), replacing the earlier beds. They are marked GENERATED in scenarios/bota/foliage_beds_generated.json (source audio absent on the host). Witness: gate oscraft-foliage-procedural 001797048573921 (20 beds, 0 fails), commit 27641050.
 - Ability icons: closed by the owner's decision on 2026-12-12 after the 632 rows were filled. No procedural style was applied.
+
+## Host GPU witnesses, 2026-12-12 (tree ed3cce62 scripts; bandA-1 capture of scenarios/moba)
+
+- Radeon (VK_ICD_FILENAMES and GPU_CHROME_ICD set to /usr/share/vulkan/icd.d/radeon_icd.json): gate oscraft-gpu-radeon 001797048767508, CAP_RC 0, CAPTURE_OK frames=10. Its 10 frame hashes equal the earlier default capture (bandA-1-second) on 10 of 10.
+- NVIDIA (VK_ICD_FILENAMES and GPU_CHROME_ICD set to /usr/share/vulkan/icd.d/nvidia_icd.json): gate oscraft-gpu-nvidia 001797048767520, CAP_RC 0, CAPTURE_OK frames=10. Its frame hashes differ from Radeon on 10 of 10 frames: the two adapters rasterize differently, so the frames are measured, not matched. The per-region comparison of the two sets is the next step.
