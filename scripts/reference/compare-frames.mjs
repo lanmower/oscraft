@@ -137,10 +137,11 @@ function reportRegions(ref, cand, name, boxes, hasState) {
 
 function printRegionSummary(results) {
   const keys = ["overall", ...REGION_KEYS];
-  const parts = keys.map((key) => {
+  const parts = keys.flatMap((key) => {
     const values = results.map((r) => (key === "overall" ? r.overall : r.mae[key])).filter((v) => v !== undefined);
+    if (!values.length) return [];
     const mean = values.reduce((acc, v) => acc + v, 0) / values.length;
-    return key + " " + mean.toFixed(2);
+    return [key + " " + mean.toFixed(2)];
   });
   console.log("regions mean over " + results.length + " ticks (mean of per-tick MAE): " + parts.join(", "));
 }
