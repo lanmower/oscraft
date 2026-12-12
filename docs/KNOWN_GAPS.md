@@ -104,3 +104,10 @@ Witness: scriptsweep window on 65112ab1, /workspace/tmp/oscraft/scriptsweep/witn
 
 - Item 9: node /workspace/tmp/oscraft/frame6/blank-counts.mjs: ability icons 0 blank path, bota ability cells 0 blank, moba items name_688g 165, ability code_688g 133, hero side 127. The decided blanks stay.
 - Item 10: no core dump under /workspace/tmp/oscraft, /workspace/oscraft or /data/workspace/oscraft; no hy3d optional artifact (9ec9e60f hash name) in the tree; no .dev-site-* left. Nothing deleted.
+
+## Item 9, filled 2026-12-12 (5c6b3774) and the two parts that stay blocked
+
+- Bota ability table: scenarios/bota/abilities_688g_fill.tsv (generator scenarios/bota/tools/gen-ability-fill-688g.mjs) gives a value, source and reason for each of the 860 blank cells of abilities_688g_perlevel.tsv (434 cool_s, 426 cost). The 6.88g table is unchanged. Every value is 0 and source GUESS: neither the 6.88g reference nor the moba pack carries the value (0 of 434 and 0 of 426 fillable), so 0 means no cooldown or no cost for a passive or an unlisted ability. The owner sets the real values where 6.88g has them. Witness: node /workspace/tmp/oscraft/item9/check-fill.mjs, 860 blank cells, 860 fill rows, 0 missing, 0 extra, 0 duplicate (gate oscraft-item9-fill, 001797048239797).
+- Weapon feel: the five first blank backswing_ms rows in scenarios/{moba,bota,moba-acronyms}/weapon_feel_688g.tsv are 53 ms, marked GUESS: controls-lag-baseline arrow p90 52.2 ms, rounded up. The baseline measures input-to-motion lag, not a swing, so this is a stand-in. Blank backswing rows: 13 to 8 in each copy. Homing and arc blanks (62 and 64) stay blank.
+- Foliage beds: scenarios/bota and scenarios/moba each hold foliage_bed_01 to 10 (ogg). The build needs rustle*.flac sources (--source) and the reference ogg pair; this host has no flac file in the repo or in bevy (find: 0), so the beds cannot be rebuilt here. Blocked on the rustle sources.
+- Ability icons: scenarios/{bota,moba}/assets/icons/ABILITY-ICONS.tsv have 632 rows each and 0 blank icon paths. There are no 43 blank rows to style, so no procedural style was made. Blocked on the 43 rows existing.
