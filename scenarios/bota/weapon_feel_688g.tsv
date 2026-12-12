@@ -1,9 +1,9 @@
 id	src	backswing_ms	homing	arc	evidence
 neutral_ghost	ngh1	300			
-spurdo	UIN6		0		
+spurdo	UIN6	53	0		GUESS: backswing_ms 53 = controls-lag-baseline arrow p90 52.2 ms rounded up; the baseline measures input-to-motion lag, not a swing, so this is a stand-in until a 6.88g backSw1 or a measured swing is recorded
 lankdad	UAG7	740			
 forever	Hjai	0		0	
-boomer	Nbrn		1	5	
+boomer	Nbrn	53	1	5	GUESS: backswing_ms 53 = controls-lag-baseline arrow p90 52.2 ms rounded up; the baseline measures input-to-motion lag, not a swing, so this is a stand-in until a 6.88g backSw1 or a measured swing is recorded
 gondola	UST1	863			
 sanic	U00F	1170			
 noscope	E002	700	1	5	
@@ -12,15 +12,15 @@ gondola	H00S	300
 spurdo	H001	300			
 noscope	UST4	1000			
 bloomer	N0EG	500	1	5	
-gondola	UIN3		1		
+gondola	UIN3	53	1		GUESS: backswing_ms 53 = controls-lag-baseline arrow p90 52.2 ms rounded up; the baseline measures input-to-motion lag, not a swing, so this is a stand-in until a 6.88g backSw1 or a measured swing is recorded
 ghillie	H06S	300			
 boomer	H004	780			
 coomer	UC18	740			
 neckbeard	UC91	640			
 coomer	E01A	500		15	
 lankdad	UIN5	770			
-willie	Ntin			0	
-tradwife	UAG6		1		
+willie	Ntin	53		0	GUESS: backswing_ms 53 = controls-lag-baseline arrow p90 52.2 ms rounded up; the baseline measures input-to-motion lag, not a swing, so this is a stand-in until a 6.88g backSw1 or a measured swing is recorded
+tradwife	UAG6	53	1		GUESS: backswing_ms 53 = controls-lag-baseline arrow p90 52.2 ms rounded up; the baseline measures input-to-motion lag, not a swing, so this is a stand-in until a 6.88g backSw1 or a measured swing is recorded
 neckbeard	E01C			15	
 finger_dan	EC45	560			
 neckbeard	UC76	510			

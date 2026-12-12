@@ -1,9 +1,9 @@
 id	src	backswing_ms	homing	arc	evidence
 neutral_ghost	ngh1	300			
-bane	UIN6		0		
+bane	UIN6	53	0		GUESS: backswing_ms 53 = controls-lag-baseline arrow p90 52.2 ms rounded up; the baseline measures input-to-motion lag, not a swing, so this is a stand-in until a 6.88g backSw1 or a measured swing is recorded
 bloodseeker	UAG7	740			
 crystal_maiden	Hjai	0		0	
-drow_ranger	Nbrn		1	5	
+drow_ranger	Nbrn	53	1	5	GUESS: backswing_ms 53 = controls-lag-baseline arrow p90 52.2 ms rounded up; the baseline measures input-to-motion lag, not a swing, so this is a stand-in until a 6.88g backSw1 or a measured swing is recorded
 earthshaker	UST1	863			
 pudge	U00F	1170			
 razor	E002	700	1	5	
@@ -12,15 +12,15 @@ storm_spirit	H00S	300
 sven	H001	300			
 tiny	UST4	1000			
 windrunner	N0EG	500	1	5	
-zuus	UIN3		1		
+zuus	UIN3	53	1		GUESS: backswing_ms 53 = controls-lag-baseline arrow p90 52.2 ms rounded up; the baseline measures input-to-motion lag, not a swing, so this is a stand-in until a 6.88g backSw1 or a measured swing is recorded
 kunkka	H06S	300			
 lina	H004	780			
 lion	UC18	740			
 slardar	UC91	640			
 witch_doctor	E01A	500		15	
 enigma	UIN5	770			
-tinker	Ntin			0	
-sniper	UAG6		1		
+tinker	Ntin	53		0	GUESS: backswing_ms 53 = controls-lag-baseline arrow p90 52.2 ms rounded up; the baseline measures input-to-motion lag, not a swing, so this is a stand-in until a 6.88g backSw1 or a measured swing is recorded
+sniper	UAG6	53	1		GUESS: backswing_ms 53 = controls-lag-baseline arrow p90 52.2 ms rounded up; the baseline measures input-to-motion lag, not a swing, so this is a stand-in until a 6.88g backSw1 or a measured swing is recorded
 warlock	E01C			15	
 faceless_void	EC45	560			
 death_prophet	UC76	510			
