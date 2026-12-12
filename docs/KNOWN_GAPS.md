@@ -111,3 +111,8 @@ Witness: scriptsweep window on 65112ab1, /workspace/tmp/oscraft/scriptsweep/witn
 - Weapon feel: the five first blank backswing_ms rows in scenarios/{moba,bota,moba-acronyms}/weapon_feel_688g.tsv are 53 ms, marked GUESS: controls-lag-baseline arrow p90 52.2 ms, rounded up. The baseline measures input-to-motion lag, not a swing, so this is a stand-in. Blank backswing rows: 13 to 8 in each copy. Homing and arc blanks (62 and 64) stay blank.
 - Foliage beds: scenarios/bota and scenarios/moba each hold foliage_bed_01 to 10 (ogg). The build needs rustle*.flac sources (--source) and the reference ogg pair; this host has no flac file in the repo or in bevy (find: 0), so the beds cannot be rebuilt here. Blocked on the rustle sources.
 - Ability icons: scenarios/{bota,moba}/assets/icons/ABILITY-ICONS.tsv have 632 rows each and 0 blank icon paths. There are no 43 blank rows to style, so no procedural style was made. Blocked on the 43 rows existing.
+
+## Foliage beds and icons, 2026-12-12 (closed)
+
+- Foliage beds: the 10 beds in scenarios/bota and scenarios/moba are now synthesized (scenarios/bota/tools/gen-foliage-procedural.py, seed 20261212), replacing the earlier beds. They are marked GENERATED in scenarios/bota/foliage_beds_generated.json (source audio absent on the host). Witness: gate oscraft-foliage-procedural 001797048573921 (20 beds, 0 fails), commit 27641050.
+- Ability icons: closed by the owner's decision on 2026-12-12 after the 632 rows were filled. No procedural style was applied.
