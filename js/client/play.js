@@ -3907,6 +3907,7 @@ if (params.get("ci") === "1") {
     lastSwap: () => (lastSwapResult ? { ...lastSwapResult } : null),
   });
   window.__ciBarProbe = () => ({ tick: tickStampMs, shown: shownUnits().map((u) => [u.id, u.x, u.z]), raw: currentUnits().map((u) => [u.id, u.x, u.z]) });
+  window.__ciLobbyIdentity = () => ({ me: pageIdentity(), lobbyHost: flowLobby ? flowLobby.host : null, hosting: typeof hosting === "boolean" ? hosting : null });
   window.__ciDebug = () => [...session.peers.values()].map((p) => ({ ice: p.pc?.iceConnectionState, conn: p.pc?.connectionState, remoteMdns: (p.pc?.remoteDescription?.sdp || '').split('.local').length - 1 }));
 }
 
