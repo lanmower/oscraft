@@ -330,7 +330,7 @@ function sendInput(name, args) {
 
 function withOwnerPubkey(name, args) {
   if (name !== "ui" || args.pubkey !== undefined) return args;
-  return { ...args, pubkey: auth.pubkey || LOCAL_OWNER_ID };
+  return { ...args, pubkey: pageIdentity() };
 }
 
 function applyLocalInput(name, args) {
@@ -503,7 +503,7 @@ function writeRematch(modesText) {
   const slots = flowLobby.slots
     .map((s, slot) => ({ slot, owner: s.owner || "", bot: String(s.owner || "").startsWith("bot:"), hero: s.hero || "", ready: s.ready === true }))
     .filter((s) => s.owner !== "");
-  writeItem(snapshotKey(), JSON.stringify({ tick: 0, me: auth.pubkey || LOCAL_OWNER_ID, seats: seating.export(), slots, modes: codes }));
+  writeItem(snapshotKey(), JSON.stringify({ tick: 0, me: pageIdentity(), seats: seating.export(), slots, modes: codes }));
 }
 
 function saveWinReplay() {
@@ -522,10 +522,15 @@ function saveWinReplay() {
 
 function reportReplay(call, name) {
   if (!localGame) return;
-  logModError(localGame.dispatch_action("ui", JSON.stringify({ call, args: { name }, player: myPlayer, pubkey: auth.pubkey || LOCAL_OWNER_ID })));
+  logModError(localGame.dispatch_action("ui", JSON.stringify({ call, args: { name }, player: myPlayer, pubkey: pageIdentity() })));
 }
 
 const LOCAL_OWNER_ID = "local-" + Math.random().toString(16).slice(2) + "-" + Date.now().toString(36);
+let pageIdentityValue = null;
+function pageIdentity() {
+  if (pageIdentityValue === null) pageIdentityValue = auth.pubkey || LOCAL_OWNER_ID;
+  return pageIdentityValue;
+}
 let setupSeat = null;
 const publishFailures = new Set();
 function reportPublishFailure(where, err) {
@@ -547,7 +552,7 @@ function pumpUi() {
   if (!localGame || netState) return;
   if (setupSeat !== myPlayer) {
     setupSeat = myPlayer;
-    logModError(localGame.dispatch_action("setup", JSON.stringify({ ui: UI, player: myPlayer, pubkey: auth.pubkey || LOCAL_OWNER_ID })));
+    logModError(localGame.dispatch_action("setup", JSON.stringify({ ui: UI, player: myPlayer, pubkey: pageIdentity() })));
   }
   announceWorldReady();
   for (const ev of JSON.parse(localGame.drain_ui())) {
@@ -571,7 +576,7 @@ function newGame() {
 
 function finishGame(game, modsJson) {
   logModError(game.load_mods(modsJson));
-  logModError(game.dispatch_action("setup", JSON.stringify({ ui: UI, player: myPlayer, pubkey: auth.pubkey || LOCAL_OWNER_ID })));
+  logModError(game.dispatch_action("setup", JSON.stringify({ ui: UI, player: myPlayer, pubkey: pageIdentity() })));
   game.set_fog(true);
   return game;
 }
@@ -655,7 +660,7 @@ let decisionAnnounced = false;
 function announceDecision() {
   if (decisionAnnounced || !localGame || !decided()) return;
   decisionAnnounced = true;
-  logModError(localGame.dispatch_action("ui", JSON.stringify({ call: "win_refresh", player: myPlayer, pubkey: auth.pubkey || LOCAL_OWNER_ID })));
+  logModError(localGame.dispatch_action("ui", JSON.stringify({ call: "win_refresh", player: myPlayer, pubkey: pageIdentity() })));
 }
 
 function frameSim(dtS) {
@@ -1802,7 +1807,7 @@ function mountGuiFlow() {
     root: document.body,
     teamNames: UI.text?.lobby?.teamNames,
     lobby: () => flowLobby,
-    me: () => auth.pubkey || LOCAL_OWNER_ID,
+    me: () => pageIdentity(),
     act: (call, args) => sendInput("ui", { call, args }),
     iconUrl: flowIconUrl,
     menuBackdrop: packMenuBackdrop(UI, assetUrl),
@@ -2029,14 +2034,14 @@ const isPeerPage = () => !hosting && peers.size > 0;
 let worldBuiltForLobby = false;
 let worldConfirmedFor = null;
 function announceWorldReady() {
-  const me = auth.pubkey || LOCAL_OWNER_ID;
+  const me = pageIdentity();
   const route = worldReadyRoute({ hosting, peer: isPeerPage(), built: worldBuiltForLobby, phase: gate.phase, confirmedFor: worldConfirmedFor, game: localGame, lobbyHost: flowLobby.host, me });
   if (!route.send) return;
   if (route.registerHost) applyLocalInput("lobby_host", { pubkey: me });
   sendInput("ui", { call: "world_ready", args: {} });
 }
 const gateCtx = {
-  localOwner: (owner) => owner.startsWith("bot:") || owner === (auth.pubkey || LOCAL_OWNER_ID),
+  localOwner: (owner) => owner.startsWith("bot:") || owner === (pageIdentity()),
   connected: (owner) => peers.has(owner),
 };
 
@@ -2295,7 +2300,7 @@ async function saveSnapshot(tick) {
 }
 
 function restoreRematch(record) {
-  const me = auth.pubkey || LOCAL_OWNER_ID;
+  const me = pageIdentity();
   const seatOwner = (owner) => (owner === record.me ? me : owner);
   const slots = Array.isArray(record.slots) ? record.slots : [];
   const ordered = [...slots.filter((s) => seatOwner(s.owner) === me), ...slots.filter((s) => seatOwner(s.owner) !== me)];
@@ -2365,7 +2370,7 @@ function startHost() {
 
 function runHost(restoredAt) {
   restoreLobbyRematch();
-  applyLocalInput("lobby_host", { pubkey: auth.pubkey || LOCAL_OWNER_ID });
+  applyLocalInput("lobby_host", { pubkey: pageIdentity() });
   lastGoodSnapshot = captureSnapshot(localGame);
   if (restoredAt > 0) goLive("restored room");
   let hostTick = restoredAt > 0 ? restoredAt : 0;
