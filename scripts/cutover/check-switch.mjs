@@ -19,11 +19,12 @@ fs.writeFileSync(path.join(bundleDir, "manifest.json"), JSON.stringify({ game: "
 const results = [];
 const check = (name, pass) => results.push([name, Boolean(pass)]);
 try {
-  execFileSync("bash", [path.join(root, "scripts", "cutover", "switch.sh"), bundleDir, "--apply"], { cwd: root, encoding: "utf8" });
+  execFileSync("bash", [path.join(root, "scripts", "cutover", "switch.sh"), "--apply"], { cwd: root, encoding: "utf8" });
   const pages = fs.readFileSync(path.join(root, ".github", "workflows", "pages.yml"), "utf8");
   check("pages.yml is the bevy workflow", pages === fs.readFileSync(path.join(root, "scripts", "cutover", "pages-bevy.yml"), "utf8"));
   check("rust/ removed", !fs.existsSync(path.join(root, "rust")));
   check("js/host removed", !fs.existsSync(path.join(root, "js", "host")));
+  check("release.yml removed", !fs.existsSync(path.join(root, ".github", "workflows", "release.yml")));
   check("render3d removed", !fs.existsSync(path.join(root, "js", "client", "render3d.js")));
   check("hud removed", !fs.existsSync(path.join(root, "js", "client", "hud.js")));
   check("recordings kept", fs.existsSync(path.join(root, "scenarios", "moba", "replays", "moba-mod-hosted.replay")));

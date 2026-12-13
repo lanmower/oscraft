@@ -38,6 +38,7 @@ lines.push("");
 lines.push("## Remove at the switch (owner 2026-12-01, bevy item 8)");
 lines.push("");
 lines.push("- rust/ (sim, replay, mod-host, mod-lsp, mpq, mapexport, relay, wasip3, web, data): " + (removeRust.length ? removeRust.join(", ") : "absent"));
+lines.push("- .github/workflows/release.yml (packages the rust workspace): " + (fs.existsSync(path.join(root, ".github", "workflows", "release.yml")) ? "present" : "absent"));
 lines.push("- js/host/: " + (removeHost.length ? removeHost.join(", ") : "absent"));
 lines.push("- js/client render3d, hud and hud-canvas files: " + (removeClient.length ? removeClient.join(", ") : "absent"));
 lines.push("- WebRTC paths (any js file whose name contains rtc): " + (removeRtc.length ? removeRtc.join(", ") : "none found"));

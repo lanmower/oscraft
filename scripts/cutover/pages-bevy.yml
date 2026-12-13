@@ -1,22 +1,13 @@
-name: pages-bevy
+name: pages
 
 on:
+  push:
+    branches:
+      - main
   workflow_dispatch:
-    inputs:
-      bundle_repo:
-        description: repository that holds bevy's web release run
-        required: true
-        default: lanmower/bevy
-        type: string
-      bundle_run_id:
-        description: run id of bevy's release run that uploaded the bundle
-        required: true
-        type: string
-      bundle_artifact:
-        description: artifact name of bevy's web game bundle
-        required: true
-        default: bevy-web-release
-        type: string
+  repository_dispatch:
+    types:
+      - bevy-release
 
 permissions:
   contents: read
@@ -29,24 +20,22 @@ concurrency:
 
 jobs:
   build:
-    name: assemble bevy's release bundle at the site root
+    name: fetch bevy's published game bundle and assemble it at the site root
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/download-artifact@v4
-        with:
-          name: ${{ inputs.bundle_artifact }}
-          path: bundle
-          repository: ${{ inputs.bundle_repo }}
-          run-id: ${{ inputs.bundle_run_id }}
-          github-token: ${{ secrets.BEVY_BUNDLE_TOKEN }}
+      - name: Fetch bevy's latest release bundle
+        env:
+          BEVY_REPO: AnEntrypoint/bevy
+          BEVY_BUNDLE_TOKEN: ${{ secrets.BEVY_BUNDLE_TOKEN }}
+        run: node scripts/cutover/fetch-bevy-bundle.mjs "$RUNNER_TEMP/bevy-bundle"
 
       - name: Assemble the site from the verified bundle
         run: |
           set -euo pipefail
-          node scripts/cutover/assemble-bevy-site.mjs bundle _site
+          node scripts/cutover/assemble-bevy-site.mjs "$RUNNER_TEMP/bevy-bundle" _site
           du -sk _site
 
       - uses: actions/upload-pages-artifact@v3
@@ -56,6 +45,7 @@ jobs:
   deploy:
     name: publish bevy's game to GitHub Pages
     needs: [build]
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
