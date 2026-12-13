@@ -11,6 +11,6 @@ echo "plan: replace .github/workflows/pages.yml with scripts/cutover/pages-bevy.
 for r in "${removals[@]}"; do echo "plan: remove $r"; done
 if [ "$apply" != "--apply" ]; then echo "dry run: nothing changed (pass --apply to switch)"; exit 0; fi
 cp "$root/scripts/cutover/pages-bevy.yml" "$root/.github/workflows/pages.yml"
-for r in "${removals[@]}"; do if [ -e "$root/$r" ]; then git -C "$root" rm -r -q "$r"; fi; done
+for r in "${removals[@]}"; do if [ -e "$root/$r" ]; then git -C "$root" rm -r -q --ignore-unmatch "$r"; rm -rf "$root/$r"; fi; done
 node "$root/scripts/cutover/gen-cutover-inventory.mjs"
 echo "switched: review the diff, run the checks, then commit"
