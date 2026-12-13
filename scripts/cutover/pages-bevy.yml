@@ -1,0 +1,68 @@
+name: pages-bevy
+
+on:
+  workflow_dispatch:
+    inputs:
+      bundle_repo:
+        description: repository that holds bevy's web release run
+        required: true
+        default: lanmower/bevy
+        type: string
+      bundle_run_id:
+        description: run id of bevy's release run that uploaded the bundle
+        required: true
+        type: string
+      bundle_artifact:
+        description: artifact name of bevy's web game bundle
+        required: true
+        default: bevy-web-release
+        type: string
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: assemble bevy's release bundle at the site root
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.bundle_artifact }}
+          path: bundle
+          repository: ${{ inputs.bundle_repo }}
+          run-id: ${{ inputs.bundle_run_id }}
+          github-token: ${{ secrets.BEVY_BUNDLE_TOKEN }}
+
+      - name: Assemble the site from the verified bundle
+        run: |
+          set -euo pipefail
+          node scripts/cutover/assemble-bevy-site.mjs bundle _site
+          du -sk _site
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    name: publish bevy's game to GitHub Pages
+    needs: [build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+
+      - id: deployment
+        uses: actions/deploy-pages@v4
