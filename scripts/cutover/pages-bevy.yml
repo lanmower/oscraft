@@ -29,6 +29,9 @@ jobs:
       - name: Fetch bevy's latest release bundle
         env:
           BEVY_REPO: AnEntrypoint/bevy
+          BEVY_RELEASE_TAG: game-preview
+          BEVY_ASSET: game-release.tar.gz
+          BEVY_WORKFLOW: game-release
           BEVY_BUNDLE_TOKEN: ${{ secrets.BEVY_BUNDLE_TOKEN }}
         run: node scripts/cutover/fetch-bevy-bundle.mjs "$RUNNER_TEMP/bevy-bundle"
 

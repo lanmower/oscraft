@@ -11,20 +11,28 @@ const fetcher = path.join(here, "fetch-bevy-bundle.mjs");
 const assembler = path.join(here, "assemble-bevy-site.mjs");
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "fetch-bevy-"));
 const sha = (buf) => crypto.createHash("sha256").update(buf).digest("hex");
-const html = "<!doctype html><title>bevy</title>";
-const stage = path.join(tmp, "stage");
-fs.mkdirSync(path.join(stage, "pkg"), { recursive: true });
-fs.writeFileSync(path.join(stage, "index.html"), html);
-fs.writeFileSync(path.join(stage, "pkg", "game_bg.wasm"), "wasm");
-const manifest = (witness) => JSON.stringify({ game: "bevy", version: "standin-1", gameWitness: witness, files: { "index.html": sha(Buffer.from(html)), "pkg/game_bg.wasm": sha(Buffer.from("wasm")) } });
+const target = "9c4f8a58927b36902f59b41bfc9c6e72c9edfed7";
 const serveDir = path.join(tmp, "served");
 fs.mkdirSync(serveDir);
-const build = (name, witness, mutateSha) => {
-  fs.writeFileSync(path.join(stage, "manifest.json"), manifest(witness));
+const bundleTree = path.join(tmp, "tree");
+fs.mkdirSync(path.join(bundleTree, "web", "game"), { recursive: true });
+fs.mkdirSync(path.join(bundleTree, "web", "shell"), { recursive: true });
+fs.mkdirSync(path.join(bundleTree, "web", "vendor"), { recursive: true });
+fs.writeFileSync(path.join(bundleTree, "web", "game", "index.html"), "<!doctype html><title>bevy</title>");
+fs.writeFileSync(path.join(bundleTree, "web", "game", "bevy-game-wasm.js"), "export const g = 1;");
+fs.writeFileSync(path.join(bundleTree, "web", "shell", "net.mjs"), "export const n = 1;");
+fs.writeFileSync(path.join(bundleTree, "web", "vendor", "lib.js"), "export const v = 1;");
+const archiveFor = (name, members) => {
   const tgz = path.join(serveDir, name + ".tar.gz");
-  execFileSync("tar", ["-czf", tgz, "-C", stage, "index.html", "pkg", "manifest.json"]);
-  const digest = mutateSha ? "0".repeat(64) : sha(fs.readFileSync(tgz));
-  fs.writeFileSync(tgz + ".sha256", digest + "  bevy-web.tar.gz\n");
+  if (members) {
+    const stage = path.join(tmp, "stage-" + name);
+    fs.mkdirSync(stage, { recursive: true });
+    for (const [rel, body] of Object.entries(members)) { const safe = rel.replace(/^\.\.\//, "escaped/"); fs.mkdirSync(path.dirname(path.join(stage, safe)), { recursive: true }); fs.writeFileSync(path.join(stage, safe), body); }
+    const transform = Object.keys(members).filter((rel) => rel.startsWith("../")).map((rel) => "s|^\\./escaped/" + path.basename(rel) + "$|" + rel + "|");
+    execFileSync("tar", ["-czf", tgz, ...transform.flatMap((t) => ["--transform", t]), "-C", stage, "."]);
+  } else {
+    execFileSync("tar", ["-czf", tgz, "-C", bundleTree, "web"]);
+  }
   return tgz;
 };
 const server = http.createServer((req, res) => {
@@ -34,44 +42,46 @@ const server = http.createServer((req, res) => {
 });
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const base = "http://127.0.0.1:" + server.address().port;
-const releaseFor = (tgz) => {
-  const name = path.basename(tgz, ".tar.gz");
-  fs.copyFileSync(tgz, path.join(serveDir, "bevy-web.tar.gz"));
-  fs.copyFileSync(tgz + ".sha256", path.join(serveDir, "bevy-web.tar.gz.sha256"));
-  const json = path.join(tmp, name + "-release.json");
-  fs.writeFileSync(json, JSON.stringify({ tag_name: "standin-" + name, assets: [
-    { name: "bevy-web.tar.gz", browser_download_url: base + "/bevy-web.tar.gz" },
-    { name: "bevy-web.tar.gz.sha256", browser_download_url: base + "/bevy-web.tar.gz.sha256" },
-  ] }));
-  return json;
+const scenario = (name, { digestOverride, conclusion = "success", omitAsset = false, members } = {}) => {
+  const tgz = archiveFor(name, members);
+  const bytes = fs.readFileSync(tgz);
+  fs.copyFileSync(tgz, path.join(serveDir, name + "-asset.tar.gz"));
+  const release = path.join(tmp, name + "-release.json");
+  const assets = omitAsset ? [] : [{ name: "game-release.tar.gz", digest: "sha256:" + (digestOverride ?? sha(bytes)), browser_download_url: base + "/" + name + "-asset.tar.gz" }];
+  fs.writeFileSync(release, JSON.stringify({ tag_name: "game-preview", target_commitish: target, assets }));
+  const runs = path.join(tmp, name + "-runs.json");
+  fs.writeFileSync(runs, JSON.stringify({ workflow_runs: [{ id: 49172771978, name: "game-release", head_sha: target, conclusion }] }));
+  return { release, runs };
 };
-const runNode = (args, env = process.env) => new Promise((resolve) => {
+const runNode = (args, env) => new Promise((resolve) => {
   const child = spawn(process.execPath, args, { env });
   let stdout = "", stderr = "";
   child.stdout.on("data", (d) => { stdout += d; });
   child.stderr.on("data", (d) => { stderr += d; });
   child.on("close", (code) => resolve({ rc: code, stdout, stderr }));
 });
-const run = async (release, out) => {
-  const fetched = await runNode([fetcher, out], { ...process.env, BEVY_RELEASE_JSON: release });
-  if (fetched.rc !== 0) return { rc: fetched.rc, stdout: fetched.stdout, stderr: fetched.stderr };
+const run = async (name, opts) => {
+  const { release, runs } = scenario(name, opts);
+  const out = path.join(tmp, "out-" + name);
+  const fetched = await runNode([fetcher, out], { ...process.env, BEVY_RELEASE_JSON: release, BEVY_RUNS_JSON: runs });
+  if (fetched.rc !== 0) return { rc: fetched.rc, stderr: fetched.stderr, stdout: fetched.stdout };
   const site = out + "-site";
-  const assembled = await runNode([assembler, out, site]);
-  return { rc: assembled.rc, stdout: fetched.stdout + assembled.stdout, stderr: fetched.stderr + assembled.stderr, assembled: assembled.stdout, site };
+  const assembled = await runNode([assembler, out, site], process.env);
+  return { rc: assembled.rc, stderr: fetched.stderr + assembled.stderr, stdout: fetched.stdout + assembled.stdout, site };
 };
 const results = [];
 const check = (name, pass) => results.push([name, Boolean(pass)]);
-const good = await run(releaseFor(build("good", "PASS", false)), path.join(tmp, "out-good"));
-check("stand-in release fetched, sha verified, extracted", good.rc === 0 && fs.existsSync(path.join(tmp, "out-good", "index.html")));
-check("fetched bundle assembles at the root", good.rc === 0 && fs.existsSync(path.join(good.site, "pkg", "game_bg.wasm")) && JSON.parse(fs.readFileSync(path.join(good.site, "version.json"), "utf8")).version === "standin-1");
-const badSha = await run(releaseFor(build("badsha", "PASS", true)), path.join(tmp, "out-badsha"));
-check("sha256 mismatch refused", badSha.rc === 1 && /sha256/.test(badSha.stderr));
-const failWitness = await run(releaseFor(build("failw", "FAIL", false)), path.join(tmp, "out-failw"));
-check("failing game witness refused at assembly", failWitness.rc === 1 && /gameWitness/.test(failWitness.stderr));
-const noAssetJson = path.join(tmp, "noasset.json");
-fs.writeFileSync(noAssetJson, JSON.stringify({ tag_name: "x", assets: [] }));
-const noAsset = await run(noAssetJson, path.join(tmp, "out-none"));
-check("missing release asset refused", noAsset.rc === 1 && /no asset/.test(noAsset.stderr));
+const good = await run("good");
+check("release fetched by tag, digest and witness verified, bundle laid out at the root", good.rc === 0 && fs.existsSync(path.join(good.site, "index.html")) && fs.existsSync(path.join(good.site, "bevy-game-wasm.js")) && fs.existsSync(path.join(good.site, "shell", "net.mjs")) && fs.existsSync(path.join(good.site, "vendor", "lib.js")));
+check("version stamp names the release and commit", good.rc === 0 && JSON.parse(fs.readFileSync(path.join(good.site, "version.json"), "utf8")).version === "game-preview@9c4f8a58927b");
+const badDigest = await run("baddigest", { digestOverride: "0".repeat(64) });
+check("digest mismatch refused", badDigest.rc === 1 && /sha256/.test(badDigest.stderr));
+const noRun = await run("norun", { conclusion: "failure" });
+check("no successful game-release run refused", noRun.rc === 1 && /no successful game-release run/.test(noRun.stderr));
+const noAsset = await run("noasset", { omitAsset: true });
+check("missing release asset refused", noAsset.rc === 1 && /has no asset/.test(noAsset.stderr));
+const escape = await run("escape", { members: { "web/game/index.html": "x", "../outside.js": "y" } });
+check("archive entry escaping the bundle refused", escape.rc === 1 && /escapes/.test(escape.stderr));
 server.close();
 fs.rmSync(tmp, { recursive: true, force: true });
 for (const [name, pass] of results) console.log((pass ? "PASS " : "FAIL ") + name);

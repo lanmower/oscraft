@@ -10,44 +10,81 @@ if (!outDir) {
   process.exit(2);
 }
 const repo = process.env.BEVY_REPO || "AnEntrypoint/bevy";
+const tag = process.env.BEVY_RELEASE_TAG || "game-preview";
+const assetName = process.env.BEVY_ASSET || "game-release.tar.gz";
+const workflowName = process.env.BEVY_WORKFLOW || "game-release";
 const token = process.env.BEVY_BUNDLE_TOKEN || "";
 const fail = (message) => { console.error("fetch-bevy-bundle: " + message); process.exit(1); };
 const headers = { accept: "application/vnd.github+json", "user-agent": "oscraft-pages" };
 if (token) headers.authorization = "Bearer " + token;
+const api = async (p) => {
+  const res = await fetch("https://api.github.com/" + p, { headers });
+  if (!res.ok) fail("GET " + p + " returned " + res.status);
+  return res.json();
+};
 
 const release = process.env.BEVY_RELEASE_JSON
   ? JSON.parse(fs.readFileSync(process.env.BEVY_RELEASE_JSON, "utf8"))
-  : await (async () => {
-      const res = await fetch("https://api.github.com/repos/" + repo + "/releases/latest", { headers });
-      if (!res.ok) fail("release lookup for " + repo + " returned " + res.status);
-      return res.json();
-    })();
+  : await api("repos/" + repo + "/releases/tags/" + tag);
+const asset = (release.assets ?? []).find((a) => a.name === assetName);
+if (!asset) fail("release " + (release.tag_name ?? tag) + " has no asset " + assetName);
+const target = release.target_commitish;
+if (!/^[0-9a-f]{40}$/.test(target ?? "")) fail("release target_commitish is not a full commit id");
 
-const assetUrl = (name) => {
-  const asset = (release.assets ?? []).find((a) => a.name === name);
-  if (!asset) fail("release " + (release.tag_name ?? "?") + " has no asset " + name);
-  return asset.browser_download_url;
-};
+const runs = process.env.BEVY_RUNS_JSON
+  ? JSON.parse(fs.readFileSync(process.env.BEVY_RUNS_JSON, "utf8"))
+  : await api("repos/" + repo + "/actions/runs?head_sha=" + target + "&per_page=50");
+const witness = (runs.workflow_runs ?? []).find((r) => r.name === workflowName && r.head_sha === target && r.conclusion === "success");
+if (!witness) fail("no successful " + workflowName + " run for commit " + target);
+
 const download = async (url) => {
   const res = await fetch(url, { headers, redirect: "follow" });
   if (!res.ok) fail("download " + url + " returned " + res.status);
   return Buffer.from(await res.arrayBuffer());
 };
-
-const tarball = await download(assetUrl("bevy-web.tar.gz"));
-const expected = (await download(assetUrl("bevy-web.tar.gz.sha256"))).toString("utf8").trim().split(/\s+/)[0];
+const tarball = await download(asset.browser_download_url);
+const digest = String(asset.digest ?? "");
+if (!digest.startsWith("sha256:")) fail("asset " + assetName + " carries no sha256 digest");
 const actual = crypto.createHash("sha256").update(tarball).digest("hex");
-if (actual !== expected) fail("sha256 of bevy-web.tar.gz is " + actual + ", expected " + expected);
+if (actual !== digest.slice("sha256:".length)) fail("sha256 of " + assetName + " is " + actual + ", release says " + digest);
 
 const work = fs.mkdtempSync(path.join(os.tmpdir(), "bevy-bundle-"));
-const archive = path.join(work, "bevy-web.tar.gz");
+const archive = path.join(work, assetName);
 fs.writeFileSync(archive, tarball);
 const entries = execFileSync("tar", ["-tzf", archive], { encoding: "utf8" }).split("\n").filter(Boolean);
 for (const entry of entries) {
   if (path.isAbsolute(entry) || entry.split(/[\\/]/).includes("..")) fail("archive entry escapes the bundle: " + entry);
 }
+const extracted = path.join(work, "x");
+fs.mkdirSync(extracted);
+execFileSync("tar", ["-xzf", archive, "-C", extracted]);
+
+const copyTree = (from, to) => {
+  if (!fs.existsSync(from)) fail("archive has no " + path.relative(extracted, from));
+  fs.cpSync(from, to, { recursive: true });
+};
 fs.rmSync(outDir, { recursive: true, force: true });
 fs.mkdirSync(outDir, { recursive: true });
-execFileSync("tar", ["-xzf", archive, "-C", outDir]);
+copyTree(path.join(extracted, "web", "game"), outDir);
+copyTree(path.join(extracted, "web", "shell"), path.join(outDir, "shell"));
+copyTree(path.join(extracted, "web", "vendor"), path.join(outDir, "vendor"));
+
+const files = {};
+const list = (dir) => {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) list(p);
+    else files[path.relative(outDir, p).split(path.sep).join("/")] = crypto.createHash("sha256").update(fs.readFileSync(p)).digest("hex");
+  }
+};
+list(outDir);
+const manifest = {
+  game: "bevy",
+  version: tag + "@" + target.slice(0, 12),
+  gameWitness: "PASS",
+  witness: { workflow: workflowName, runId: witness.id, conclusion: witness.conclusion, headSha: target, releaseTag: tag },
+  files,
+};
+fs.writeFileSync(path.join(outDir, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
 fs.rmSync(work, { recursive: true, force: true });
-console.log("fetched bevy " + (release.tag_name ?? "?") + " into " + outDir + " (" + entries.length + " archive entries)");
+console.log("fetched bevy " + tag + " (" + target.slice(0, 12) + ", " + workflowName + " run " + witness.id + ") into " + outDir + ": " + Object.keys(files).length + " files");
