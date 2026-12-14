@@ -1,0 +1,48 @@
+name: ci
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  cutover:
+    name: cutover tests (fetch, assemble, switch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Fetch path against a stand-in release
+        run: node scripts/cutover/check-fetch-bevy-bundle.mjs
+      - name: Assembler checks
+        run: node scripts/cutover/check-assemble-bevy-site.mjs
+      - name: Switch applied to a verified bundle, tree restored
+        run: node scripts/cutover/check-switch.mjs
+
+  gate:
+    name: gate checks, shard ${{ matrix.shard }} of 4
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run this shard of the gate checks
+        run: node scripts/ci/run-shard.mjs ${{ matrix.shard }} 4
