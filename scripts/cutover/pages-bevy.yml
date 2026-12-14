@@ -32,7 +32,7 @@ jobs:
           BEVY_RELEASE_TAG: game-preview
           BEVY_ASSET: game-release.tar.gz
           BEVY_WORKFLOW: game-release
-          BEVY_BUNDLE_TOKEN: ${{ secrets.BEVY_BUNDLE_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/cutover/fetch-bevy-bundle.mjs "$RUNNER_TEMP/bevy-bundle"
 
       - name: Assemble the site from the verified bundle

@@ -82,6 +82,54 @@ const noAsset = await run("noasset", { omitAsset: true });
 check("missing release asset refused", noAsset.rc === 1 && /has no asset/.test(noAsset.stderr));
 const escape = await run("escape", { members: { "web/game/index.html": "x", "../outside.js": "y" } });
 check("archive entry escaping the bundle refused", escape.rc === 1 && /escapes/.test(escape.stderr));
+const apiState = { apiHits: 0, assetHits: 0, apiFailures: 0, assetFailures: 0 };
+const apiTarball = fs.readFileSync(archiveFor("apigood"));
+const apiTarballSha = sha(apiTarball);
+const apiServer = http.createServer((req, res) => {
+  const url = req.url.split("?")[0];
+  if (url.startsWith("/repos/AnEntrypoint/bevy/releases/tags/")) {
+    apiState.apiHits += 1;
+    if (apiState.apiHits <= apiState.apiFailures) { res.statusCode = 403; res.end('{"message":"API rate limit exceeded"}'); return; }
+    res.setHeader("content-type", "application/json");
+    res.end(JSON.stringify({ tag_name: "game-preview", target_commitish: target, assets: [{ name: "game-release.tar.gz", digest: "sha256:" + apiTarballSha, browser_download_url: apiBaseUrl + "/asset/game-release.tar.gz" }] }));
+    return;
+  }
+  if (url.startsWith("/repos/AnEntrypoint/bevy/actions/runs")) {
+    res.setHeader("content-type", "application/json");
+    res.end(JSON.stringify({ workflow_runs: [{ id: 49172771978, name: "game-release", head_sha: target, conclusion: "success" }] }));
+    return;
+  }
+  if (url === "/asset/game-release.tar.gz") {
+    apiState.assetHits += 1;
+    if (apiState.assetHits <= apiState.assetFailures) { res.statusCode = 403; res.end("forbidden"); return; }
+    res.end(apiTarball);
+    return;
+  }
+  res.statusCode = 404;
+  res.end("nope");
+});
+await new Promise((r) => apiServer.listen(0, "127.0.0.1", r));
+const apiBaseUrl = "http://127.0.0.1:" + apiServer.address().port;
+const runApi = async (name, out) => {
+  const env = { ...process.env, BEVY_API_BASE: apiBaseUrl, BEVY_RETRY_DELAY_MS: "5" };
+  delete env.GITHUB_TOKEN;
+  delete env.BEVY_BUNDLE_TOKEN;
+  delete env.BEVY_RELEASE_JSON;
+  delete env.BEVY_RUNS_JSON;
+  const r = await runNode([fetcher, path.join(tmp, "api-" + name)], env);
+  return r;
+};
+const apiRetry = await runApi("retry");
+apiState.apiHits = 0; apiState.assetHits = 0; apiState.apiFailures = 2; apiState.assetFailures = 0;
+const apiRetry2 = await runApi("retry2");
+check("API 403 twice then success, with no token and no bundle secret", apiRetry2.rc === 0 && apiState.apiHits === 3 && /attempt 1 of 5 failed.*403/.test(apiRetry2.stderr));
+apiState.apiHits = 0; apiState.assetHits = 0; apiState.apiFailures = 0; apiState.assetFailures = 1;
+const dlRetry = await runApi("dlretry");
+check("download 403 once then success", dlRetry.rc === 0 && apiState.assetHits === 2);
+apiState.apiHits = 0; apiState.apiFailures = 999; apiState.assetFailures = 0;
+const alwaysDenied = await runApi("denied");
+check("API 403 on every try fails after 5 attempts with the status", alwaysDenied.rc === 1 && /failed after 5 attempts.*403/.test(alwaysDenied.stderr) && apiState.apiHits === 5);
+apiServer.close();
 server.close();
 fs.rmSync(tmp, { recursive: true, force: true });
 for (const [name, pass] of results) console.log((pass ? "PASS " : "FAIL ") + name);

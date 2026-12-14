@@ -13,19 +13,41 @@ const repo = process.env.BEVY_REPO || "AnEntrypoint/bevy";
 const tag = process.env.BEVY_RELEASE_TAG || "game-preview";
 const assetName = process.env.BEVY_ASSET || "game-release.tar.gz";
 const workflowName = process.env.BEVY_WORKFLOW || "game-release";
-const token = process.env.BEVY_BUNDLE_TOKEN || "";
+const apiBase = process.env.BEVY_API_BASE || "https://api.github.com";
+const attempts = Number(process.env.BEVY_FETCH_ATTEMPTS || 5);
+const baseDelay = Number(process.env.BEVY_RETRY_DELAY_MS || 2000);
+const runnerToken = process.env.GITHUB_TOKEN || "";
 const fail = (message) => { console.error("fetch-bevy-bundle: " + message); process.exit(1); };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const headers = { accept: "application/vnd.github+json", "user-agent": "oscraft-pages" };
-if (token) headers.authorization = "Bearer " + token;
-const api = async (p) => {
-  const res = await fetch("https://api.github.com/" + p, { headers });
-  if (!res.ok) fail("GET " + p + " returned " + res.status);
-  return res.json();
+if (runnerToken) headers.authorization = "Bearer " + runnerToken;
+
+const retryable = (status) => status === 403 || status === 429 || status >= 500;
+const request = async (url, accept) => {
+  let last = "no attempt";
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      const res = await fetch(url, { headers: accept ? { ...headers, accept } : headers, redirect: "follow" });
+      if (res.ok) return Buffer.from(await res.arrayBuffer());
+      const body = (await res.text()).slice(0, 160).replace(/\s+/g, " ");
+      last = "status " + res.status + " " + body;
+      if (!retryable(res.status)) fail("GET " + url + " returned " + res.status + ": " + body);
+    } catch (error) {
+      last = "network error " + error.message;
+    }
+    if (attempt < attempts) {
+      const wait = baseDelay * 2 ** (attempt - 1);
+      console.error("fetch-bevy-bundle: attempt " + attempt + " of " + attempts + " failed (" + last + "), retrying in " + wait + " ms");
+      await sleep(wait);
+    }
+  }
+  fail("GET " + url + " failed after " + attempts + " attempts: " + last);
 };
+const json = async (p) => JSON.parse((await request(apiBase + p, "application/vnd.github+json")).toString("utf8"));
 
 const release = process.env.BEVY_RELEASE_JSON
   ? JSON.parse(fs.readFileSync(process.env.BEVY_RELEASE_JSON, "utf8"))
-  : await api("repos/" + repo + "/releases/tags/" + tag);
+  : await json("/repos/" + repo + "/releases/tags/" + tag);
 const asset = (release.assets ?? []).find((a) => a.name === assetName);
 if (!asset) fail("release " + (release.tag_name ?? tag) + " has no asset " + assetName);
 const target = release.target_commitish;
@@ -33,16 +55,11 @@ if (!/^[0-9a-f]{40}$/.test(target ?? "")) fail("release target_commitish is not 
 
 const runs = process.env.BEVY_RUNS_JSON
   ? JSON.parse(fs.readFileSync(process.env.BEVY_RUNS_JSON, "utf8"))
-  : await api("repos/" + repo + "/actions/runs?head_sha=" + target + "&per_page=50");
+  : await json("/repos/" + repo + "/actions/runs?head_sha=" + target + "&per_page=50");
 const witness = (runs.workflow_runs ?? []).find((r) => r.name === workflowName && r.head_sha === target && r.conclusion === "success");
 if (!witness) fail("no successful " + workflowName + " run for commit " + target);
 
-const download = async (url) => {
-  const res = await fetch(url, { headers, redirect: "follow" });
-  if (!res.ok) fail("download " + url + " returned " + res.status);
-  return Buffer.from(await res.arrayBuffer());
-};
-const tarball = await download(asset.browser_download_url);
+const tarball = await request(asset.browser_download_url, "application/octet-stream");
 const digest = String(asset.digest ?? "");
 if (!digest.startsWith("sha256:")) fail("asset " + assetName + " carries no sha256 digest");
 const actual = crypto.createHash("sha256").update(tarball).digest("hex");
