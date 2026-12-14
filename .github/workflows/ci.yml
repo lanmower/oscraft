@@ -46,3 +46,23 @@ jobs:
           node-version: 24
       - name: Run this shard of the gate checks
         run: node scripts/ci/run-shard.mjs ${{ matrix.shard }} 4
+
+  live-site:
+    name: live site witness (bevy's game at the root, headless Chromium with SwiftShader)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      WITNESS_SWIFTSHADER: "1"
+      CHROME_PATH: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Load the deployed root and check the game canvas, wasm, version and exceptions
+        run: node scripts/witness/live-site.mjs https://lanmower.github.io/oscraft/ live-site.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-site
+          path: live-site.json
