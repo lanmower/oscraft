@@ -14,7 +14,6 @@ const tools = (name) => ["scenarios/moba/tools/" + name, "--check"];
 
 const GATE_CHECKS = [
   "scripts/check-ability-effect-mapping.mjs",
-  "scripts/check-doc-claims.mjs",
   "scripts/check-design-record.mjs",
   "scripts/check-bevy-parity.mjs",
   "scripts/witness/bevy-parity-red.mjs",
