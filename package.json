@@ -16,8 +16,6 @@
     "check:integrated-cold-start": "node scripts/check-integrated-cold-start.mjs",
     "watch:integrated": "node scripts/dev/watch-integrated.mjs",
     "validate:integrated-watch": "node scripts/validate-integrated-watch.mjs",
-    "report:oscraft-release": "node scripts/build-oscraft-release.mjs",
-    "validate:oscraft-release": "node scripts/validate-oscraft-release.mjs",
     "check:workspace-pipeline": "node scripts/check-workspace-pipeline.mjs"
   },
   "type": "module"

@@ -40,21 +40,36 @@ try {
   let id = 0; const pending = new Map();
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
+    if (m.method === "Page.loadEventFired") { const p = pending.get("load"); if (p) { pending.delete("load"); p.resolve(); } }
     if (m.method === "Runtime.exceptionThrown") result.exceptions.push(String(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text).slice(0, 200));
     const p = pending.get(m.id); if (p) { pending.delete(m.id); m.error ? p.reject(new Error(m.error.message)) : p.resolve(m.result); }
   };
   const send = (method, params = {}) => new Promise((resolve, reject) => { const i = ++id; pending.set(i, { resolve, reject }); ws.send(JSON.stringify({ id: i, method, params })); });
   const evaluate = async (expr) => (await send("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true })).result.value;
   await send("Runtime.enable"); await send("Page.enable");
+  const started = Date.now();
+  const loaded = new Promise((resolve) => { const t = setTimeout(() => resolve(false), 240000); pending.set("load", { resolve: () => { clearTimeout(t); resolve(true); }, reject: () => resolve(false) }); });
   await send("Page.navigate", { url });
+  const loadFired = await loaded;
+  result.timings = { loadEventMs: loadFired ? Date.now() - started : null };
+  const canvasDeadline = Date.now() + 240000;
   let canvas = null;
-  for (let i = 0; i < 300 && !canvas; i++) {
+  while (Date.now() < canvasDeadline && !canvas) {
     canvas = await evaluate("(() => { const c = document.querySelector('canvas'); return c && c.width > 0 && c.height > 0 ? { w: c.width, h: c.height } : null; })()");
-    if (!canvas) await sleep(1000);
+    if (!canvas) await sleep(500);
   }
+  result.timings.canvasMs = canvas ? Date.now() - started : null;
+  const wasmDeadline = Date.now() + 120000;
+  let wasmStatus = null;
+  while (Date.now() < wasmDeadline) {
+    wasmStatus = await evaluate("fetch('bevy-game-wasm_bg.wasm', { method: 'HEAD' }).then((r) => r.status).catch((e) => 'error ' + e.message)");
+    if (wasmStatus === 200) break;
+    await sleep(1000);
+  }
+  result.timings.wasmMs = wasmStatus === 200 ? Date.now() - started : null;
   result.title = await evaluate("document.title");
   result.canvas = canvas;
-  result.wasm = await evaluate("fetch('bevy-game-wasm_bg.wasm', { method: 'HEAD' }).then((r) => r.status).catch((e) => 'error ' + e.message)");
+  result.wasm = wasmStatus;
   result.version = await evaluate("fetch('version.json', { cache: 'no-store' }).then((r) => r.json()).catch((e) => 'error ' + e.message)");
   if (!canvas) result.failures.push("no game canvas within 300 s");
   if (result.title !== "bevy-jayzee game") result.failures.push("title is " + JSON.stringify(result.title));
