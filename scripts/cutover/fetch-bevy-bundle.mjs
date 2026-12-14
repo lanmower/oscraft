@@ -1,3 +1,4 @@
+import { sleep } from "../lib/sleep.mjs";
 import crypto from "node:crypto";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -18,7 +19,7 @@ const attempts = Number(process.env.BEVY_FETCH_ATTEMPTS || 5);
 const baseDelay = Number(process.env.BEVY_RETRY_DELAY_MS || 2000);
 const runnerToken = process.env.GITHUB_TOKEN || "";
 const fail = (message) => { console.error("fetch-bevy-bundle: " + message); process.exit(1); };
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
 const headers = { accept: "application/vnd.github+json", "user-agent": "oscraft-pages" };
 if (runnerToken) headers.authorization = "Bearer " + runnerToken;
 

@@ -1,3 +1,4 @@
+import { sleep } from "../lib/sleep.mjs";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -15,7 +16,7 @@ const expectedVersion = process.env.EXPECT_VERSION || "";
 const port = 9461 + Math.floor(Math.random() * 500);
 const url = siteUrl.replace(/\/?$/, "/");
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), "live-site-"));
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
 const chrome = spawn(chromePath, [
   "--headless=new", "--user-data-dir=" + profile, "--remote-debugging-port=" + port, "--remote-debugging-address=127.0.0.1",
   "--no-first-run", "--no-default-browser-check", "--no-sandbox", "--disable-dev-shm-usage", "--ignore-gpu-blocklist",
