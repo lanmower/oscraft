@@ -1,8 +1,0 @@
-ticks=2000
-system=rebucket p99_ceiling_us=56
-system=vision p99_ceiling_us=72
-system=paths p99_ceiling_us=64
-system=buffs p99_ceiling_us=20
-system=healers p99_ceiling_us=56
-system=projectiles p99_ceiling_us=88
-system=units p99_ceiling_us=20

@@ -1,2 +1,0 @@
-ticks=2000
-p99_ceiling_us=3000

@@ -187,7 +187,6 @@ No comments in source: durable facts live here, names carry intent.
 - Hot reload (hmr.js, `/__hmr` SSE): a module exports `hmrReload(mod)`, run on the NEW instance (inputs on `globalThis.__oscraftHot`); no hook reloads the page; the wasm path concatenates ".wasm" (the Pages check reads literal ".wasm" names as root files).
 - Packs: no code the page runs (.js .mjs .html .wasm .ts refused).
 - mods/: one chunk per mod; bot_lib cannot require shared/xp.lua.
-- `scripts/gamesparks-bootstrap.mjs` may rewrite the moba manifest's `gamesparks` block when run; manifest `data[]` stays OSDT-only.
 - `rust/crates/web/site/main.js`: unit meshes are swapped for bind-pose plain meshes (`replaceSkinnedMeshes`) because SkinnedMesh vertices follow their bones, not the holder transform; without the swap every unit collapses to the origin.
 - Live phase (`body[data-phase="live"]`): `game_focus.js` sends arrows to the hero keys whatever has focus (text entry excepted), sets tabindex -1 on every focusable but the chat input, and blurs on pointer down; play.html user-selects nothing in the game.
 - HUD route: render3d.js has no 2D or text path (beginFrame, drawMesh, endFrame over WebGL2 mesh and splat programs), so HUD content is drawn on a 2D canvas over the game canvas, the route hud.js barCanvas, fx.js text and ui_minimap.js already use.

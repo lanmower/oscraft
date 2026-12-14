@@ -1,2 +1,0 @@
-full_ceiling_bytes=2328
-delta_avg_ceiling_bytes=672

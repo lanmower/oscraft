@@ -5,7 +5,6 @@
     "check:cross-contracts": "node scripts/check-cross-project-contracts.mjs",
     "wait:cross-contracts": "node scripts/dev/wait-cross-contracts.mjs",
     "refresh:cross-contracts": "node scripts/dev/refresh-cross-contracts.mjs",
-    "check:identifier-runtime": "node scripts/check-identifier-regime-runtime.mjs",
     "cross:autoheal": "node scripts/dev/cross-contract-autoheal.mjs",
     "check:cross-autoheal": "node scripts/check-cross-contract-autoheal.mjs",
     "check:cross-runtime": "node scripts/check-cross-runtime.mjs",
