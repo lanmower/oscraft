@@ -15,11 +15,13 @@ const source = fs.readFileSync(path.join(root, "scripts", "check-all.mjs"), "utf
 const block = source.slice(source.indexOf("const GATE_CHECKS = ["), source.indexOf("];", source.indexOf("const GATE_CHECKS = [")));
 const listed = [...block.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
 const needsHost = /chromium|gpu|bevy|playwright|browser/i;
-const removedSubject = /(js\/host\/|render3d|hud\.js|hud_canvas|hud-canvas|hud-hot|rust\/crates|\brust\/)/;
+const removedSubject = /(js\/host\/|render3d|hud\.js|hud_canvas|hud-canvas|hud-hot|rust\/crates|\brust\/|\bcargo\b|mod-host)/;
+const hostInput = /(hy3d|\/workspace\/|\.\.\/\.\.\/\.\.\/)/;
 const skipped = [];
 const present = listed.filter((f) => {
   if (!fs.existsSync(path.join(root, f))) return false;
   if (needsHost.test(f)) return false;
+  if (hostInput.test(fs.readFileSync(path.join(root, f), "utf8"))) { skipped.push(f); console.log("SKIP " + f + " (needs an input outside the repo: local gate only)"); return false; }
   if (removedSubject.test(fs.readFileSync(path.join(root, f), "utf8"))) { skipped.push(f); return false; }
   return true;
 });
