@@ -17,10 +17,18 @@ const listed = [...block.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
 const needsHost = /chromium|gpu|bevy|playwright|browser/i;
 const removedSubject = /(js\/host\/|render3d|hud\.js|hud_canvas|hud-canvas|hud-hot|rust\/crates|\brust\/|\bcargo\b|mod-host)/;
 const hostInput = /(hy3d|\/workspace\/|\.\.\/\.\.\/\.\.\/)/;
+const LOCAL_ONLY = {
+  "js/client/swap-admit-check.mjs": "reads staged build output that only this host has",
+  "scripts/check-content-contract-status.mjs": "reads the hy3d content contract outside the repo",
+  "scripts/check-final-asset-status.mjs": "reads hy3d final-asset status outside the repo",
+  "scripts/check-first-draw-passes.mjs": "needs the first-draw captures that only this host records",
+  "scripts/witness/matchmaking-race-check.mjs": "needs the local relay ports",
+};
 const skipped = [];
 const present = listed.filter((f) => {
   if (!fs.existsSync(path.join(root, f))) return false;
   if (needsHost.test(f)) return false;
+  if (LOCAL_ONLY[f]) { skipped.push(f); console.log("SKIP " + f + " (local gate only: " + LOCAL_ONLY[f] + ")"); return false; }
   if (hostInput.test(fs.readFileSync(path.join(root, f), "utf8"))) { skipped.push(f); console.log("SKIP " + f + " (needs an input outside the repo: local gate only)"); return false; }
   if (removedSubject.test(fs.readFileSync(path.join(root, f), "utf8"))) { skipped.push(f); return false; }
   return true;
