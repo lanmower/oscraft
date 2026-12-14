@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { sleep } from "../lib/sleep.mjs";
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
@@ -17,7 +18,7 @@ fs.mkdirSync(out, { recursive: true });
 const CALL_MS = 30000;
 const PAGE_MS = 90000;
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 const within = (promise, ms, what) => {
   let timer;
   const timeout = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(what + " exceeded " + ms + " ms")), ms); });
