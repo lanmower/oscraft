@@ -160,3 +160,13 @@ Plan: `specs/oscraft-on-bevy.md`. Stage S0 is this file: every capability row ha
 - D10: Fog-filtered sends, delta snapshots and command batching are S5 transport work; the sim does not change to support them. Reason: A sim change would move the hash baseline that S1 and S2 are measured against.
 - D11: The editor rows (CAP-MAP-10, CAP-ABIL-6, CAP-EVT-4) and the sound and chat rows (CAP-PRES-2, CAP-PRES-4) are owner-decided gaps, not planned stages. Reason: The spec names no stage for editors, audio or chat; giving them a stage would be a scope decision the owner has not made.
 - D12: The second CAP-LUA-1 row (deterministic random numbers and string helpers) is renamed CAP-LUA-8. Reason: The parity ledger needs unique ids; the first CAP-LUA-1 is the row GAMEPLAY_PARITY cites (GP-MOD-6).
+
+## Architecture decisions (owner direction 2026-11-30)
+
+Labels as given in specs/oscraft-on-bevy.md. The ledger's own D11 and D12 above are different decisions that share these numbers; the owner should confirm the labels.
+
+- D11: each game is a native Bevy plugin. Lua rules become ECS systems on FixedUpdate; .osd and .tsv stay data. Reason: the spec's decided architecture (oscraft-on-bevy.md, first paragraph).
+- D12: authoritative state keeps oscraft's integer and Q16.16 fixed point at 16 Hz with the same state hash. Avian and f32 are used only for presentation and quantised collision queries. Reason: the same spec paragraph.
+- D13: networking is wireweave (browser-page host, binary data channels, Nostr room discovery). Lightyear, UDP and WebTransport are dropped. Reason: the same spec paragraph; specs/bevy-extra-gaps.md cites D13 for dropping Lightyear.
+- D14: recorded oscraft replays must hash-match per game before any oscraft code is removed. Reason: the same spec paragraph. Met for moba, bota, duel-routes, and the S1 duel, production and stress packs on bevy 7ddb921 (7f3198d).
+- D15: not recorded. The spec says D1 to D15 are recorded, but its text does not state D15. The owner must supply it.
