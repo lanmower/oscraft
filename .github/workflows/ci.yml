@@ -15,37 +15,19 @@ permissions:
   contents: read
 
 jobs:
-  cutover:
-    name: cutover tests (fetch, assemble, switch)
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - name: Fetch path against a stand-in release
-        run: node scripts/cutover/check-fetch-bevy-bundle.mjs
-      - name: Assembler checks
-        run: node scripts/cutover/check-assemble-bevy-site.mjs
-      - name: Switch applied to a verified bundle, tree restored
-        run: node scripts/cutover/check-switch.mjs
-
-  gate:
-    name: gate checks, shard ${{ matrix.shard }} of 4
+  checks:
+    name: Pages scripts, pack data and bevy copies
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Run this shard of the gate checks
-        run: node scripts/ci/run-shard.mjs ${{ matrix.shard }} 4
+      - name: Run every check
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/check-all.mjs
 
   live-site:
     name: live site witness (bevy's game at the root, headless Chromium with SwiftShader)
