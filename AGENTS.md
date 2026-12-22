@@ -21,6 +21,7 @@ No comments in source: durable facts live here, names carry intent.
 - Pages is `.github/workflows/pages.yml`: it fetches bevy's game-preview release at deploy time (`scripts/cutover/fetch-bevy-bundle.mjs`) and never depends on a secret; retries cover 403, 429 and 5xx.
 - `scripts/check-bevy-copies.mjs` compares the images, rules texts, recordings, hashes and definition files with the copies on bevy's main by git blob id. Bevy's CI replays its copies and compares every checkpoint hash, so equal files are proven there. A deliberate difference goes in `KNOWN_DRIFT` with bevy's blob id: `units_heroes.osd` is newer here (five `backswing_ms=53` values, all GUESS) and the image was not rebuilt from it.
 - Bevy's scripts read the duel-routes models and textures from this repository's history at `d8e0e3a0` (`OSCRAFT_PACK_REV`), not from the tree.
+- Never rewrite this repository's history: bevy builds from commits here. Its CI job duel-witness checks out `51d2baec`, `wasm-duel/Cargo.toml` depends on `e6272ab4`, and its ports and duel art read `d8e0e3a0`. Four bevy capture scripts also read `/workspace/tmp/oscraft/reference`, outside the repository: do not delete it.
 - The Lua rules, the WebGL2 client, the generators of Lua tables, the generators that need 6.88g files outside the repository, and the 6.88g tables only they read were removed on 2026-12-22. They are in history at `d8e0e3a09c54f413cf8bfe56c44aee17b053e3cb`; that commit's AGENTS.md gives the 6.88g source of each rule. Bevy ports from there.
 
 ## Pack data
