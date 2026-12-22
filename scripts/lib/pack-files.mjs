@@ -48,7 +48,7 @@ function assetReaders(base, manifest, definitions, named) {
   }
   if (manifest.assets.voices) {
     add(`${manifest.assets.voices}/manifest.json`, "manifest.json");
-    for (const lines of Object.values(readJson(`${assets}/${manifest.assets.voices}/manifest.json`))) for (const rel of Object.values(lines)) add(`${manifest.assets.voices}/${rel}`, "voices/manifest.json");
+    for (const lines of Object.values(readJson(`${assets}/${manifest.assets.voices}/manifest.json`))) for (const rel of Object.values(lines).filter((value) => value.endsWith(".ogg"))) add(`${manifest.assets.voices}/${rel}`, "voices/manifest.json");
   }
   for (const file of [...named.keys()]) {
     if (!file.endsWith(".glb") || !fs.existsSync(path.join(root, file))) continue;

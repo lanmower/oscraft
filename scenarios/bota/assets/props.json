@@ -954,5 +954,14 @@
   "cole": "models/cole-skinned.glb",
   "grey": "models/grey-skinned.glb",
   "ghillie": "models/ghillie-skinned.glb",
-  "gothgirl": "models/gothgirl-skinned.glb"
+  "gothgirl": "models/gothgirl-skinned.glb",
+  "depot": "models/depot-skinned.glb",
+  "side_depot": "models/depot-skinned.glb",
+  "rocks": "models/rocks-skinned.glb",
+  "rock": "models/rock-skinned.glb",
+  "fence": "models/fence-skinned.glb",
+  "fish": "models/fish-skinned.glb",
+  "grave": "models/grave-skinned.glb",
+  "crypt": "models/crypt-skinned.glb",
+  "coffin": "models/coffin-skinned.glb"
 }
