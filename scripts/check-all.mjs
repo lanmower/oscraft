@@ -6,6 +6,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const CHECKS = [
   ["scripts/cutover/check-fetch-bevy-bundle.mjs"],
   ["scripts/cutover/check-assemble-bevy-site.mjs"],
+  ["scripts/check-packs.mjs"],
   ["scripts/check-bevy-copies.mjs"],
   ["scripts/check-hero-models.mjs"],
   ["scripts/check-pillar-coverage.mjs"],
@@ -16,6 +17,7 @@ const CHECKS = [
   ["scenarios/moba/tools/gen-abilities-688g-missing.mjs", "--check"],
   ["scenarios/moba/tools/gen-lane-routes-688g.mjs", "--check"],
   ["scenarios/moba/tools/gen-tower-bodies.mjs", "--check"],
+  ["scripts/check-tracked-readers.mjs"],
 ];
 
 let failed = 0;

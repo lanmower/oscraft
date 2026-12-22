@@ -1,6 +1,6 @@
 {
- "count": 3125,
- "total_bytes": 83202579,
+ "count": 3177,
+ "total_bytes": 84075017,
  "items": [
   {
    "id": "menu-backdrop",
@@ -32349,12 +32349,428 @@
    "placed_by": "props.json",
    "bytes": 58696,
    "role": "prop"
+  },
+  {
+   "id": "sound.aegis_acquired",
+   "kind": "audio",
+   "path": "sounds/aegis_acquired.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 9471,
+   "role": "sound"
+  },
+  {
+   "id": "sound.ambient_forest",
+   "kind": "audio",
+   "path": "sounds/ambient_forest.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 50495,
+   "role": "sound"
+  },
+  {
+   "id": "sound.ambient_wind",
+   "kind": "audio",
+   "path": "sounds/ambient_wind.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 50084,
+   "role": "sound"
+  },
+  {
+   "id": "sound.barracks_destroyed",
+   "kind": "audio",
+   "path": "sounds/barracks_destroyed.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 28031,
+   "role": "sound"
+  },
+  {
+   "id": "sound.buyback",
+   "kind": "audio",
+   "path": "sounds/buyback.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 25118,
+   "role": "sound"
+  },
+  {
+   "id": "sound.cast_arcane_1",
+   "kind": "audio",
+   "path": "sounds/cast_arcane_1.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 5096,
+   "role": "sound"
+  },
+  {
+   "id": "sound.cast_arcane_2",
+   "kind": "audio",
+   "path": "sounds/cast_arcane_2.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 5101,
+   "role": "sound"
+  },
+  {
+   "id": "sound.cast_fire_1",
+   "kind": "audio",
+   "path": "sounds/cast_fire_1.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 8153,
+   "role": "sound"
+  },
+  {
+   "id": "sound.cast_nature_1",
+   "kind": "audio",
+   "path": "sounds/cast_nature_1.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 5078,
+   "role": "sound"
+  },
+  {
+   "id": "sound.courier_killed",
+   "kind": "audio",
+   "path": "sounds/courier_killed.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 15883,
+   "role": "sound"
+  },
+  {
+   "id": "sound.courier_purchased",
+   "kind": "audio",
+   "path": "sounds/courier_purchased.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 18985,
+   "role": "sound"
+  },
+  {
+   "id": "sound.death_1",
+   "kind": "audio",
+   "path": "sounds/death_1.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 10687,
+   "role": "sound"
+  },
+  {
+   "id": "sound.death_2",
+   "kind": "audio",
+   "path": "sounds/death_2.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 10697,
+   "role": "sound"
+  },
+  {
+   "id": "sound.dominating",
+   "kind": "audio",
+   "path": "sounds/dominating.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 12604,
+   "role": "sound"
+  },
+  {
+   "id": "sound.double_kill",
+   "kind": "audio",
+   "path": "sounds/double_kill.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 15142,
+   "role": "sound"
+  },
+  {
+   "id": "sound.firstblood",
+   "kind": "audio",
+   "path": "sounds/firstblood.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 19212,
+   "role": "sound"
+  },
+  {
+   "id": "sound.foliage_bed_01",
+   "kind": "audio",
+   "path": "sounds/foliage_bed_01.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 32382,
+   "role": "sound"
+  },
+  {
+   "id": "sound.foliage_bed_02",
+   "kind": "audio",
+   "path": "sounds/foliage_bed_02.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 31488,
+   "role": "sound"
+  },
+  {
+   "id": "sound.foliage_bed_03",
+   "kind": "audio",
+   "path": "sounds/foliage_bed_03.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 32613,
+   "role": "sound"
+  },
+  {
+   "id": "sound.foliage_bed_04",
+   "kind": "audio",
+   "path": "sounds/foliage_bed_04.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 29182,
+   "role": "sound"
+  },
+  {
+   "id": "sound.foliage_bed_05",
+   "kind": "audio",
+   "path": "sounds/foliage_bed_05.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 27464,
+   "role": "sound"
+  },
+  {
+   "id": "sound.foliage_bed_06",
+   "kind": "audio",
+   "path": "sounds/foliage_bed_06.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 32493,
+   "role": "sound"
+  },
+  {
+   "id": "sound.foliage_bed_07",
+   "kind": "audio",
+   "path": "sounds/foliage_bed_07.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 10779,
+   "role": "sound"
+  },
+  {
+   "id": "sound.foliage_bed_08",
+   "kind": "audio",
+   "path": "sounds/foliage_bed_08.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 7794,
+   "role": "sound"
+  },
+  {
+   "id": "sound.foliage_bed_09",
+   "kind": "audio",
+   "path": "sounds/foliage_bed_09.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 11636,
+   "role": "sound"
+  },
+  {
+   "id": "sound.foliage_bed_10",
+   "kind": "audio",
+   "path": "sounds/foliage_bed_10.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 8384,
+   "role": "sound"
+  },
+  {
+   "id": "sound.godlike",
+   "kind": "audio",
+   "path": "sounds/godlike.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 15061,
+   "role": "sound"
+  },
+  {
+   "id": "sound.hit_flesh_1",
+   "kind": "audio",
+   "path": "sounds/hit_flesh_1.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 4864,
+   "role": "sound"
+  },
+  {
+   "id": "sound.hit_flesh_2",
+   "kind": "audio",
+   "path": "sounds/hit_flesh_2.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 4924,
+   "role": "sound"
+  },
+  {
+   "id": "sound.hit_flesh_3",
+   "kind": "audio",
+   "path": "sounds/hit_flesh_3.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 4958,
+   "role": "sound"
+  },
+  {
+   "id": "sound.hit_metal_1",
+   "kind": "audio",
+   "path": "sounds/hit_metal_1.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 4732,
+   "role": "sound"
+  },
+  {
+   "id": "sound.hit_metal_2",
+   "kind": "audio",
+   "path": "sounds/hit_metal_2.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 4726,
+   "role": "sound"
+  },
+  {
+   "id": "sound.holyshit",
+   "kind": "audio",
+   "path": "sounds/holyshit.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 23375,
+   "role": "sound"
+  },
+  {
+   "id": "sound.horn",
+   "kind": "audio",
+   "path": "sounds/horn.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 9200,
+   "role": "sound"
+  },
+  {
+   "id": "sound.killing_spree",
+   "kind": "audio",
+   "path": "sounds/killing_spree.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 12280,
+   "role": "sound"
+  },
+  {
+   "id": "sound.megakill",
+   "kind": "audio",
+   "path": "sounds/megakill.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 13979,
+   "role": "sound"
+  },
+  {
+   "id": "sound.monsterkill",
+   "kind": "audio",
+   "path": "sounds/monsterkill.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 12446,
+   "role": "sound"
+  },
+  {
+   "id": "sound.rampage",
+   "kind": "audio",
+   "path": "sounds/rampage.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 39482,
+   "role": "sound"
+  },
+  {
+   "id": "sound.respawn",
+   "kind": "audio",
+   "path": "sounds/respawn.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 15566,
+   "role": "sound"
+  },
+  {
+   "id": "sound.roshan_slain",
+   "kind": "audio",
+   "path": "sounds/roshan_slain.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 10730,
+   "role": "sound"
+  },
+  {
+   "id": "sound.rune",
+   "kind": "audio",
+   "path": "sounds/rune.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 14690,
+   "role": "sound"
+  },
+  {
+   "id": "sound.tower_denied",
+   "kind": "audio",
+   "path": "sounds/tower_denied.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 24256,
+   "role": "sound"
+  },
+  {
+   "id": "sound.tower_destroyed",
+   "kind": "audio",
+   "path": "sounds/tower_destroyed.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 64014,
+   "role": "sound"
+  },
+  {
+   "id": "sound.triple_kill",
+   "kind": "audio",
+   "path": "sounds/triple_kill.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 17776,
+   "role": "sound"
+  },
+  {
+   "id": "sound.ui_buy",
+   "kind": "audio",
+   "path": "sounds/ui_buy.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 4523,
+   "role": "sound"
+  },
+  {
+   "id": "sound.ui_click",
+   "kind": "audio",
+   "path": "sounds/ui_click.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 4004,
+   "role": "sound"
+  },
+  {
+   "id": "sound.ui_confirm",
+   "kind": "audio",
+   "path": "sounds/ui_confirm.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 4514,
+   "role": "sound"
+  },
+  {
+   "id": "sound.ui_error",
+   "kind": "audio",
+   "path": "sounds/ui_error.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 4461,
+   "role": "sound"
+  },
+  {
+   "id": "sound.ui_levelup",
+   "kind": "audio",
+   "path": "sounds/ui_levelup.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 5239,
+   "role": "sound"
+  },
+  {
+   "id": "sound.ultrakill",
+   "kind": "audio",
+   "path": "sounds/ultrakill.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 15184,
+   "role": "sound"
+  },
+  {
+   "id": "sound.unstoppable",
+   "kind": "audio",
+   "path": "sounds/unstoppable.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 11481,
+   "role": "sound"
+  },
+  {
+   "id": "sound.wickedsick",
+   "kind": "audio",
+   "path": "sounds/wickedsick.ogg",
+   "placed_by": "sound event of the same name",
+   "bytes": 11921,
+   "role": "sound"
   }
  ],
  "roles": {
-  "rock": 26,
+  "rock": 27,
   "tree": 21,
-  "prop": 256,
+  "prop": 298,
   "structure": 353,
   "building": 107,
   "character": 257,

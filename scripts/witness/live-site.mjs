@@ -23,7 +23,8 @@ const chrome = spawn(chromePath, [
   ...(swiftshader ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] : []),
   ...proxyPacArgs(process.env), "about:blank",
 ], { stdio: "ignore", detached: true });
-const stopChrome = () => { try { process.kill(-chrome.pid); } catch {} };
+const chromeClosed = new Promise((resolve) => { chrome.once("close", resolve); chrome.once("error", resolve); });
+const stopChrome = async () => { try { process.kill(-chrome.pid); } catch {} await Promise.race([chromeClosed, sleep(10000)]); };
 const json = async (p, method = "GET") => (await fetch("http://127.0.0.1:" + port + p, { method })).json();
 async function pageUrl() {
   for (let i = 0; i < 120; i++) {
@@ -81,8 +82,8 @@ try {
 } catch (error) {
   result.failures.push(String(error.message));
 } finally {
-  stopChrome();
-  fs.rmSync(profile, { recursive: true, force: true });
+  await stopChrome();
+  fs.rmSync(profile, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
 }
 fs.writeFileSync(outFile, JSON.stringify(result, null, 2) + "\n");
 console.log(JSON.stringify({ failures: result.failures, title: result.title, canvas: result.canvas, wasm: result.wasm, version: result.version }));

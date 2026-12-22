@@ -12,6 +12,6 @@ oscraft holds the game content of a deterministic game and publishes the game. T
 ## What runs
 
 - Pages (`.github/workflows/pages.yml`) fetches bevy's latest `game-preview` release, checks its digest and its `game-release` run, and deploys it at the root.
-- CI (`.github/workflows/ci.yml`) runs `node scripts/check-all.mjs` and a headless browser check of the live site. The checks compare the images and recordings here with bevy's copies, which bevy's own CI replays and hash-matches.
+- CI (`.github/workflows/ci.yml`) runs `node scripts/check-all.mjs` and a headless browser check of the live site. The checks compare the images and recordings here with bevy's copies, which bevy's own CI replays and hash-matches, and fail when a tracked file has no reader (`node scripts/check-tracked-readers.mjs --list` prints each file with its reader).
 
 The Lua rules, the old client and the old tools are in history at `d8e0e3a0`.
