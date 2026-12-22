@@ -15,17 +15,7 @@
     "units_extra.osd"
   ],
   "image": "production-routes.osdt",
-  "mods": [
-    "clock.lua",
-    "harvest.lua",
-    "economy_start.lua",
-    "production.lua",
-    "transport.lua",
-    "unit_rules.lua"
-  ],
   "rules": "attr_rules.txt",
-  "tables": [],
-  "fixtures": [],
   "ui": "ui.json",
   "effects": "ui.json"
 }

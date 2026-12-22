@@ -14,10 +14,5 @@
     "map.osd"
   ],
   "image": "stress-routes.osdt",
-  "mods": [],
-  "rules": "attr_rules.txt",
-  "tables": [],
-  "fixtures": [],
-  "ui": "ui.json",
-  "effects": "ui.json"
+  "rules": "attr_rules.txt"
 }
