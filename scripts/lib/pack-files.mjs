@@ -34,7 +34,7 @@ function assetReaders(base, manifest, definitions, named) {
   for (const rel of Object.values(manifest.assets.textures)) add(rel, "manifest.json");
   if (manifest.assets.animMaps) add(`${manifest.assets.animMaps}/humanoid.json`, "manifest.json");
   if (manifest.assets.ktx2) for (const rel of readJson(`${assets}/${manifest.assets.ktx2}`)) add(rel, manifest.assets.ktx2);
-  for (const item of readJson(`${assets}/${manifest.assets.catalogue}`).items) add(item.path, manifest.assets.catalogue);
+  for (const item of readJson(`${assets}/${manifest.assets.catalogue}`).items) if (item.role === "sound") add(item.path, "sound event of the same name");
   const props = readJson(`${assets}/${manifest.assets.props}`);
   for (const rel of Object.values(props)) add(rel, manifest.assets.props);
   const models = new Set(matches(definitions, /model="([^"]+)"/g));
@@ -50,6 +50,8 @@ function assetReaders(base, manifest, definitions, named) {
     add(`${manifest.assets.voices}/manifest.json`, "manifest.json");
     for (const lines of Object.values(readJson(`${assets}/${manifest.assets.voices}/manifest.json`))) for (const rel of Object.values(lines).filter((value) => value.endsWith(".ogg"))) add(`${manifest.assets.voices}/${rel}`, "voices/manifest.json");
   }
+  const ui = manifest.ui ? readText(`${base}/${manifest.ui}`) : "";
+  for (const rel of matches(ui, /"((?:icons|textures|models)\/[^"]+\.[a-z0-9]+)"/g)) add(rel, manifest.ui);
   for (const file of [...named.keys()]) {
     if (!file.endsWith(".glb") || !fs.existsSync(path.join(root, file))) continue;
     for (const uri of externalImages(file)) named.set(path.posix.join(path.posix.dirname(file), uri), "glTF image reference");

@@ -1,14 +1,7 @@
 {
- "count": 19,
- "total_bytes": 936293,
+ "count": 9,
+ "total_bytes": 582067,
  "items": [
-  {
-   "id": "colormap",
-   "kind": "texture",
-   "path": "models/Textures/colormap.png",
-   "placed_by": "texture.js",
-   "bytes": 27782
-  },
   {
    "id": "ground",
    "kind": "texture",
@@ -46,69 +39,6 @@
    "role": "character"
   },
   {
-   "id": "pillar-obelisk",
-   "kind": "model",
-   "path": "models/pillar-obelisk.glb",
-   "role": "structure",
-   "bytes": 5656
-  },
-  {
-   "id": "terrain-variation-a",
-   "kind": "texture",
-   "path": "models/Textures/variation-a.png",
-   "placed_by": "none (terrain palette variant)",
-   "bytes": 26149,
-   "role": "terrain"
-  },
-  {
-   "id": "terrain-variation-b",
-   "kind": "texture",
-   "path": "models/Textures/variation-b.png",
-   "placed_by": "none (terrain palette variant)",
-   "bytes": 25708,
-   "role": "terrain"
-  },
-  {
-   "id": "terrain-variation-c",
-   "kind": "texture",
-   "path": "models/Textures/variation-c.png",
-   "placed_by": "none (terrain palette variant)",
-   "bytes": 7024,
-   "role": "terrain"
-  },
-  {
-   "id": "terrain-variation-d",
-   "kind": "texture",
-   "path": "models/Textures/variation-d.png",
-   "placed_by": "none (terrain palette variant)",
-   "bytes": 5974,
-   "role": "terrain"
-  },
-  {
-   "id": "terrain-variation-e",
-   "kind": "texture",
-   "path": "models/Textures/variation-e.png",
-   "placed_by": "none (terrain palette variant)",
-   "bytes": 5242,
-   "role": "terrain"
-  },
-  {
-   "id": "terrain-variation-f",
-   "kind": "texture",
-   "path": "models/Textures/variation-f.png",
-   "placed_by": "none (terrain palette variant)",
-   "bytes": 5807,
-   "role": "terrain"
-  },
-  {
-   "id": "terrain-variation-g",
-   "kind": "texture",
-   "path": "models/Textures/variation-g.png",
-   "placed_by": "none (terrain palette variant)",
-   "bytes": 5143,
-   "role": "terrain"
-  },
-  {
    "id": "lane-earth-256",
    "kind": "texture",
    "path": "textures/lane_earth_256.jpg",
@@ -135,20 +65,9 @@
    "path": "models/Textures/colormap.ktx2",
    "placed_by": "KHR_texture_basisu of the room and character GLBs (external image)",
    "bytes": 13386
-  },
-  {
-   "id": "rock-color-ktx2",
-   "kind": "texture",
-   "path": "models/Textures/rock-color.ktx2",
-   "placed_by": "rock-role GLB models in scenarios/moba/assets/models (external image, KHR_texture_basisu)",
-   "bytes": 239741,
-   "role": "rock"
   }
  ],
  "roles": {
-  "rock": 1,
-  "structure": 1,
-  "character": 2,
-  "terrain": 7
+  "character": 2
  }
 }

@@ -14,13 +14,11 @@ const FIXED = {
   "AGENTS.md": "the agents working here",
   "README.md": "people reading the repository",
   "docs/OSCRAFT_ON_BEVY_PARITY.md": "the owner's decision record named by the cutover spec",
-  "scripts/reference/compare-frames.mjs": "bevy scripts/rts-capture-window.sh and rts-compare-subset.sh",
-  "scripts/reference/png.mjs": "bevy scripts/rts-frame-diff.mjs and eight more",
 };
 for (const [file, reader] of Object.entries(FIXED)) name(file, reader);
 for (const file of tracked) if (BOOKKEEPING.some((prefix) => file.startsWith(prefix))) name(file, "gm");
 
-const pending = [".github/workflows/ci.yml", ".github/workflows/pages.yml", "scripts/reference/compare-frames.mjs"];
+const pending = [".github/workflows/ci.yml", ".github/workflows/pages.yml"];
 const visit = (file, reader) => { if (name(file, reader) && /\.(mjs|cjs|js|py|sh)$/.test(file)) pending.push(file); };
 while (pending.length) {
   const file = pending.pop();

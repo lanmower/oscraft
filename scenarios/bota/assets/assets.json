@@ -1,6 +1,6 @@
 {
-  "count": 953,
-  "total_bytes": 49578698,
+  "count": 929,
+  "total_bytes": 49225581,
   "items": [
     {
       "id": "menu-backdrop",
@@ -18,14 +18,6 @@
       "placed_by": "props.json",
       "bytes": 7984,
       "role": "rock"
-    },
-    {
-      "id": "tree",
-      "kind": "model",
-      "path": "models/tree.glb",
-      "placed_by": "props.json",
-      "bytes": 15188,
-      "role": "tree"
     },
     {
       "id": "crystal",
@@ -82,13 +74,6 @@
       "placed_by": "props.json",
       "bytes": 14492,
       "role": "prop"
-    },
-    {
-      "id": "colormap",
-      "kind": "texture",
-      "path": "models/Textures/colormap.png",
-      "placed_by": "texture.js",
-      "bytes": 27782
     },
     {
       "id": "ground",
@@ -292,13 +277,6 @@
       "path": "models/bench-damaged.glb",
       "role": "prop",
       "bytes": 13520
-    },
-    {
-      "id": "bench",
-      "kind": "model",
-      "path": "models/bench.glb",
-      "role": "prop",
-      "bytes": 8848
     },
     {
       "id": "blade",
@@ -644,13 +622,6 @@
       "bytes": 6040
     },
     {
-      "id": "campfire-stand",
-      "kind": "model",
-      "path": "models/campfire-stand.glb",
-      "role": "prop",
-      "bytes": 5312
-    },
-    {
       "id": "candle-multiple",
       "kind": "model",
       "path": "models/candle-multiple.glb",
@@ -663,13 +634,6 @@
       "path": "models/candle.glb",
       "role": "prop",
       "bytes": 5832
-    },
-    {
-      "id": "cart-high",
-      "kind": "model",
-      "path": "models/cart-high.glb",
-      "role": "prop",
-      "bytes": 42548
     },
     {
       "id": "cart",
@@ -691,13 +655,6 @@
       "path": "models/catwalk-cross.glb",
       "role": "structure",
       "bytes": 14080
-    },
-    {
-      "id": "catwalk-junction",
-      "kind": "model",
-      "path": "models/catwalk-junction.glb",
-      "role": "structure",
-      "bytes": 20304
     },
     {
       "id": "catwalk-stairs-loop",
@@ -937,13 +894,6 @@
       "path": "models/coffin-old.glb",
       "role": "building",
       "bytes": 10648
-    },
-    {
-      "id": "coffin",
-      "kind": "model",
-      "path": "models/coffin.glb",
-      "role": "building",
-      "bytes": 14936
     },
     {
       "id": "cog-a",
@@ -1478,27 +1428,6 @@
       "bytes": 19636
     },
     {
-      "id": "crypt",
-      "kind": "model",
-      "path": "models/crypt.glb",
-      "role": "building",
-      "bytes": 12364
-    },
-    {
-      "id": "debris-wood",
-      "kind": "model",
-      "path": "models/debris-wood.glb",
-      "role": "prop",
-      "bytes": 7088
-    },
-    {
-      "id": "debris",
-      "kind": "model",
-      "path": "models/debris.glb",
-      "role": "prop",
-      "bytes": 12116
-    },
-    {
       "id": "detail-bowl",
       "kind": "model",
       "path": "models/detail-bowl.glb",
@@ -1674,13 +1603,6 @@
       "bytes": 19964
     },
     {
-      "id": "fence",
-      "kind": "model",
-      "path": "models/fence.glb",
-      "role": "structure",
-      "bytes": 4424
-    },
-    {
       "id": "fire-basket",
       "kind": "model",
       "path": "models/fire-basket.glb",
@@ -1693,13 +1615,6 @@
       "path": "models/fish-large.glb",
       "role": "prop",
       "bytes": 23308
-    },
-    {
-      "id": "fish",
-      "kind": "model",
-      "path": "models/fish.glb",
-      "role": "prop",
-      "bytes": 23272
     },
     {
       "id": "flag-banner-long",
@@ -1856,13 +1771,6 @@
       "bytes": 30924
     },
     {
-      "id": "grass-large",
-      "kind": "model",
-      "path": "models/grass-large.glb",
-      "role": "prop",
-      "bytes": 11152
-    },
-    {
       "id": "grass",
       "kind": "model",
       "path": "models/grass.glb",
@@ -1875,13 +1783,6 @@
       "path": "models/grave-border.glb",
       "role": "prop",
       "bytes": 37248
-    },
-    {
-      "id": "grave",
-      "kind": "model",
-      "path": "models/grave.glb",
-      "role": "prop",
-      "bytes": 17588
     },
     {
       "id": "gravestone-bevel",
@@ -2092,13 +1993,6 @@
       "path": "models/iron-fence-border-curve.glb",
       "role": "structure",
       "bytes": 36068
-    },
-    {
-      "id": "iron-fence-border-gate",
-      "kind": "model",
-      "path": "models/iron-fence-border-gate.glb",
-      "role": "structure",
-      "bytes": 14840
     },
     {
       "id": "iron-fence-border",
@@ -2344,13 +2238,6 @@
       "path": "models/overhang.glb",
       "role": "structure",
       "bytes": 4780
-    },
-    {
-      "id": "patch-dirt",
-      "kind": "model",
-      "path": "models/patch-dirt.glb",
-      "role": "prop",
-      "bytes": 7488
     },
     {
       "id": "patch-grass-large",
@@ -3317,13 +3204,6 @@
       "path": "models/rocks-tall.glb",
       "role": "rock",
       "bytes": 27064
-    },
-    {
-      "id": "rocks",
-      "kind": "model",
-      "path": "models/rocks.glb",
-      "role": "rock",
-      "bytes": 26820
     },
     {
       "id": "roof-corner-inner",
@@ -5468,62 +5348,6 @@
       "bytes": 16320
     },
     {
-      "id": "terrain-variation-a",
-      "kind": "texture",
-      "path": "models/Textures/variation-a.png",
-      "placed_by": "none (terrain palette variant)",
-      "bytes": 26149,
-      "role": "terrain"
-    },
-    {
-      "id": "terrain-variation-b",
-      "kind": "texture",
-      "path": "models/Textures/variation-b.png",
-      "placed_by": "none (terrain palette variant)",
-      "bytes": 25708,
-      "role": "terrain"
-    },
-    {
-      "id": "terrain-variation-c",
-      "kind": "texture",
-      "path": "models/Textures/variation-c.png",
-      "placed_by": "none (terrain palette variant)",
-      "bytes": 7024,
-      "role": "terrain"
-    },
-    {
-      "id": "terrain-variation-d",
-      "kind": "texture",
-      "path": "models/Textures/variation-d.png",
-      "placed_by": "none (terrain palette variant)",
-      "bytes": 5974,
-      "role": "terrain"
-    },
-    {
-      "id": "terrain-variation-e",
-      "kind": "texture",
-      "path": "models/Textures/variation-e.png",
-      "placed_by": "none (terrain palette variant)",
-      "bytes": 5242,
-      "role": "terrain"
-    },
-    {
-      "id": "terrain-variation-f",
-      "kind": "texture",
-      "path": "models/Textures/variation-f.png",
-      "placed_by": "none (terrain palette variant)",
-      "bytes": 5807,
-      "role": "terrain"
-    },
-    {
-      "id": "terrain-variation-g",
-      "kind": "texture",
-      "path": "models/Textures/variation-g.png",
-      "placed_by": "none (terrain palette variant)",
-      "bytes": 5143,
-      "role": "terrain"
-    },
-    {
       "id": "oga_tree_fantasy",
       "kind": "model",
       "path": "models/oga/tree-fantasy.glb",
@@ -6897,13 +6721,12 @@
     }
   ],
   "roles": {
-    "rock": 27,
-    "tree": 21,
-    "prop": 298,
-    "structure": 353,
-    "building": 107,
+    "rock": 26,
+    "tree": 20,
+    "prop": 289,
+    "structure": 350,
+    "building": 105,
     "character": 40,
-    "creep": 5,
-    "terrain": 7
+    "creep": 5
   }
 }

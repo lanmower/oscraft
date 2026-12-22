@@ -20,7 +20,7 @@ No comments in source: durable facts live here, names carry intent.
 - CI is `.github/workflows/ci.yml`: `scripts/check-all.mjs`, and the live-site witness (`scripts/witness/live-site.mjs`, headless Chromium with SwiftShader, waits on readiness). To test before pushing main, push a branch and run `gh workflow run ci.yml --ref <branch>`.
 - Pages is `.github/workflows/pages.yml`: it fetches bevy's game-preview release at deploy time (`scripts/cutover/fetch-bevy-bundle.mjs`) and never depends on a secret; retries cover 403, 429 and 5xx.
 - `scripts/check-bevy-copies.mjs` compares the images, rules texts, recordings, hashes and definition files with the copies on bevy's main by git blob id. Bevy's CI replays its copies and compares every checkpoint hash, so equal files are proven there. A deliberate difference goes in `KNOWN_DRIFT` with bevy's blob id: `units_heroes.osd` is newer here (five `backswing_ms=53` values, all GUESS) and the image was not rebuilt from it.
-- `scripts/reference/png.mjs` and `compare-frames.mjs` are read by bevy's capture scripts through the /workspace/oscraft checkout. Delete them once no script on bevy's main names them.
+- Bevy's scripts read the duel-routes models and textures from this repository's history at `d8e0e3a0` (`OSCRAFT_PACK_REV`), not from the tree.
 - The Lua rules, the WebGL2 client, the generators of Lua tables, the generators that need 6.88g files outside the repository, and the 6.88g tables only they read were removed on 2026-12-22. They are in history at `d8e0e3a09c54f413cf8bfe56c44aee17b053e3cb`; that commit's AGENTS.md gives the 6.88g source of each rule. Bevy ports from there.
 
 ## Pack data
@@ -66,7 +66,7 @@ No comments in source: durable facts live here, names carry intent.
 - `pathing-688g.mjs`: pathTex pixel = one 32-unit cell, red > 127 unwalkable, authored at facing 270 and turned counter-clockwise; doo flag bit 0x2 clear = non-solid. Tree destructables form the sim tree layer.
 - Prop id bands are disjoint: mapped props 10000..19999, pillars 20000 and up.
 - The bota pack has no voice lines: its manifest named files that never existed, and the committed ones were the moba heroes'.
-- `assets.json` is the asset catalogue, `props.json` maps a placed prop kind to its model, and `icons/ABILITY-ICONS.tsv` maps an ability to its icon.
+- `assets.json` is the asset catalogue: a row there is not a reader, except for the sounds, which are named after their event. `props.json` maps a placed prop kind to its model, and `icons/ABILITY-ICONS.tsv` maps an ability to its icon.
 
 ## Abilities
 
