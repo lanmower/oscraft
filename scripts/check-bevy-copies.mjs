@@ -36,7 +36,13 @@ const failures = [];
 let equal = 0;
 let onlyHere = 0;
 let drifted = 0;
-for (const [file, sha] of trackedBlobs()) {
+const tracked = trackedBlobs();
+for (const target of bevy.keys()) {
+  const [, , pack, name, ...deeper] = target.split("/");
+  if (!target.startsWith("data/osd/") || deeper.length || !PACKS.includes(pack) || !name.endsWith(".osd")) continue;
+  if (!tracked.has(`scenarios/${pack}/${name}`)) failures.push(`bevy's ${target} has no copy at scenarios/${pack}/${name}`);
+}
+for (const [file, sha] of tracked) {
   const [top, pack, ...rest] = file.split("/");
   if (top !== "scenarios" || !PACKS.includes(pack)) continue;
   const rel = rest.join("/");
