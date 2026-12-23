@@ -27,7 +27,7 @@ No comments in source: durable facts live here, names carry intent.
 
 ## Pack data
 
-- `units_forms.osd` (moba and bota: `terrorblade_demon_form`, `troll_warlord_melee_form`), the forms' `attr` lines after the gen-heroes anchor, and the images and recordings that hold them were made in bevy (f67cab5) and are copied here. It is last in each manifest, so no earlier unit index moves.
+- `units_forms.osd` (moba and bota: `terrorblade_demon_form`, `troll_warlord_melee_form`), the forms' `attr` lines after the gen-heroes anchor, and the images and recordings that hold them were made in bevy (f67cab5) and are copied here. It is last in each manifest, so no earlier unit index moves. GUESS: the demon form's missile speed 900; both forms use the hero's model.
 
 - Generated files carry no banner. Regenerate instead of editing:
   - `gen-abilities.mjs` writes `abilities_ruleset.osd` and `units_summons.osd` from `ability-recipes.mjs`.
