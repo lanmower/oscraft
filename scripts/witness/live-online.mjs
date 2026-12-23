@@ -22,7 +22,20 @@ fs.mkdirSync(outDir, { recursive: true });
 
 const page = async (browser, label, url) => {
   const context = await browser.newContext({ viewport: { width: 640, height: 360 }, permissions: ["clipboard-read", "clipboard-write"] });
-  await context.addInitScript(() => { window.__watchHud = true; });
+  await context.addInitScript(() => {
+    window.__watchHud = true;
+    window.__signalling = [];
+    for (const name of ["setRemoteDescription", "setLocalDescription"]) {
+      const original = RTCPeerConnection.prototype[name];
+      RTCPeerConnection.prototype[name] = function (...args) {
+        const before = [this.signalingState, this.connectionState, args[0]?.type].join(" ");
+        return original.apply(this, args).catch((error) => {
+          window.__signalling.push(Math.round(performance.now() / 1000) + " s " + name + " (" + before + "): " + error.message);
+          throw error;
+        });
+      };
+    }
+  });
   const opened = await context.newPage();
   const errors = [];
   opened.on("pageerror", (error) => { if (!/Using exceptions for control flow/.test(String(error))) errors.push(String(error).slice(0, 300)); });
@@ -35,7 +48,7 @@ const act = (peer, kind, arg = 0) => peer.page.evaluate(([k, a]) => window.__gam
 const read = (peer) => peer.page.evaluate(() => {
   const d = document.body.dataset;
   const hud = window.__hud || {};
-  return { game: d.game, renderer: d.renderer, state: d.appState, tick: Number(d.tick || 0), seats: d.lobbySeats, seat: d.localSeat, checked: Number(d.hashChecked || 0), mismatches: Number(d.hashMismatches || 0), refused: Number(d.ordersRefused || 0), netError: d.netError || "", lobbyError: d.lobbyError || "", status: d.status || "", gold: hud.gold, hero: hud.hero && { name: hud.hero.name, unit: hud.hero.unit, level: hud.hero.level }, errors: (window.__game && window.__game.errors) || [], peers: window.__game?.peers, events: (window.__game?.events || []).slice(-8), notices: hud.notices, acts: (hud.buttons || []).map((button) => button.act) };
+  return { game: d.game, renderer: d.renderer, state: d.appState, tick: Number(d.tick || 0), seats: d.lobbySeats, seat: d.localSeat, checked: Number(d.hashChecked || 0), mismatches: Number(d.hashMismatches || 0), refused: Number(d.ordersRefused || 0), netError: d.netError || "", lobbyError: d.lobbyError || "", status: d.status || "", gold: hud.gold, hero: hud.hero && { name: hud.hero.name, unit: hud.hero.unit, level: hud.hero.level }, errors: (window.__game && window.__game.errors) || [], peers: window.__game?.peers, events: (window.__game?.events || []).slice(-8), signalling: window.__signalling, notices: hud.notices, acts: (hud.buttons || []).map((button) => button.act) };
 });
 const heroAt = (state) => (/(?:^|;)pos=(-?\d+),(-?\d+)/.exec(state.status) || []).slice(1).map((v) => Number(v) / 65536);
 const units = (peer) => peer.page.evaluate(() => Object.fromEntries((document.body.dataset.allUnits || "").split(";").filter(Boolean).map((row) => { const [id, x, y] = row.split(":"); return [id, [Number(x) / 65536, Number(y) / 65536]]; })));
@@ -107,7 +120,7 @@ try {
     console.log("FRESH_PAGE peer " + arrived + " " + JSON.stringify(report.fresh).slice(0, 900));
   }
   check("a reloaded joiner follows the match again with no hash mismatch", back && again.mismatches === 0);
-  check("a reloaded joiner has its own seat again, not seat " + again.seat, seated);
+  check("a reloaded joiner has its own seat 1 again (the page shows seat " + again.seat + ")", seated);
 } catch (error) {
   check(String(error.message).split("\n")[0], false);
 } finally {
@@ -123,6 +136,7 @@ try {
 report.results = results;
 fs.writeFileSync(path.join(outDir, "live-online.json"), JSON.stringify(report, null, 2) + "\n");
 const failed = results.filter(({ ok }) => !ok).length;
+console.log("SIGNALLING " + JSON.stringify({ host: report.hostEnd?.signalling, joiner: report.joinerEnd?.signalling }));
 console.log("REJOINED " + JSON.stringify({ ...report.rejoined, status: undefined }));
 console.log("LIVE_ONLINE " + (failed ? "FAIL " + failed : "PASS") + " of " + results.length + " " + JSON.stringify({ host: report.hostEnd, joiner: report.joinerEnd }));
 process.exit(failed ? 1 : 0);
