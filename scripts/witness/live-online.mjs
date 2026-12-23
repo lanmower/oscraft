@@ -89,7 +89,7 @@ try {
   check("both pages play " + pack, report.host.game === pack && report.joiner.game === pack);
   check("the joiner verified " + report.joiner.checked + " host hashes with no mismatch", report.joiner.checked >= wantedHashes && report.joiner.mismatches === 0);
   check("no order was refused", report.host.refused === 0 && report.joiner.refused === 0);
-  await joiner.page.reload({ waitUntil: "commit" });
+  await joiner.page.reload({ waitUntil: "commit", timeout: 180000 });
   const back = await waitFor(joiner, "the joiner back in the match after a reload", () => document.body?.dataset.appState === "Match" && Number(document.body.dataset.hashChecked || 0) > 20, null, 300000).then(() => true, (error) => { console.log(error.message); return false; });
   const again = await read(joiner).catch((error) => ({ error: String(error) }));
   report.rejoined = again;

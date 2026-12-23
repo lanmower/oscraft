@@ -246,7 +246,7 @@ fn a_buyback_brings_the_hero_back_for_gold() {
     let paid = gold - engine.world.gold(rival);
     println!("BUYBACK paid {paid}");
     assert!(engine.world.alive[victim] != 0, "the hero is back");
-    assert!((90..=110).contains(&paid), "the buyback costs 100 in the first minute, paid {paid}");
+    assert!((140..=150).contains(&paid), "50 * (1 + (100 + 1.5 * level^2) / 50) is 150 at level 1, less passive gold, paid {paid}");
 }
 
 #[test]
