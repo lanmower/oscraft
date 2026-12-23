@@ -145,7 +145,18 @@ fn darkness_makes_it_night() {
 }
 
 #[test]
+fn an_uncancelled_cast_walks_into_range_and_fires() {
+    let (cast, nearest) = far_storm_bolt(false);
+    assert!(cast, "the hero walked into range and cast, nearest {nearest:.1} tiles");
+}
+
+#[test]
 fn a_move_order_cancels_a_cast_that_is_out_of_range() {
+    let (cast, _) = far_storm_bolt(true);
+    assert!(!cast, "the hero was ordered to move and still cast its spell");
+}
+
+fn far_storm_bolt(move_away: bool) -> (bool, f64) {
     let (mut engine, hero, rival) = duel("moba", "sven", "axe");
     let (x, y) = engine.world.position(hero);
     let far = open_line(&engine, x, y);
@@ -155,8 +166,10 @@ fn a_move_order_cancels_a_cast_that_is_out_of_range() {
     engine.world.set_skill_rank(hero, slot, 1);
     engine.world.energy[hero] = 2000 * TILE;
     tick(&mut engine, &[Order { player: 0, unit: hero as u32, kind: ACT_CAST, x: slot as i32, y: 0, aux: rival as i32 }]);
-    wait(&mut engine, 4);
-    tick(&mut engine, &[Order::new(0, hero as u32, ORDER_MOVE, x, y)]);
+    wait(&mut engine, SECOND);
+    if move_away {
+        tick(&mut engine, &[Order::new(0, hero as u32, ORDER_MOVE, x, y)]);
+    }
     let (mut cast, mut nearest) = (false, f64::MAX);
     for _ in 0..15 * SECOND {
         tick(&mut engine, &[]);
@@ -164,8 +177,8 @@ fn a_move_order_cancels_a_cast_that_is_out_of_range() {
         let (hx, hy) = engine.world.position(hero);
         nearest = nearest.min((f64::from(far.0) - f64::from(hx)).hypot(f64::from(far.1) - f64::from(hy)) / f64::from(TILE));
     }
-    println!("PARKED_CAST cast after the move order {cast}, nearest {nearest:.1} tiles");
-    assert!(!cast, "the hero was ordered to move and still cast its spell");
+    println!("PARKED_CAST move order {move_away}, cast {cast}, nearest {nearest:.1} tiles");
+    (cast, nearest)
 }
 
 fn open_line(engine: &MobaEngine, x: i32, y: i32) -> (i32, i32) {
