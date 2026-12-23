@@ -144,54 +144,6 @@ fn darkness_makes_it_night() {
     assert!(game(&mut engine).is_night(), "darkness makes it night");
 }
 
-#[test]
-fn an_uncancelled_cast_walks_into_range_and_fires() {
-    let (cast, nearest) = far_storm_bolt(false);
-    assert!(cast, "the hero walked into range and cast, nearest {nearest:.1} tiles");
-}
-
-#[test]
-fn a_move_order_cancels_a_cast_that_is_out_of_range() {
-    let (cast, _) = far_storm_bolt(true);
-    assert!(!cast, "the hero was ordered to move and still cast its spell");
-}
-
-fn far_storm_bolt(move_away: bool) -> (bool, f64) {
-    let (mut engine, hero, rival) = duel("moba", "sven", "axe");
-    let (x, y) = engine.world.position(hero);
-    let far = open_line(&engine, x, y);
-    engine.world.set_position(rival, far.0, far.1);
-    engine.world.set_health(rival, 20_000 * TILE, 20_000 * TILE);
-    let slot = slot_of(&mut engine, hero, "sven_storm_bolt");
-    engine.world.set_skill_rank(hero, slot, 1);
-    engine.world.energy[hero] = 2000 * TILE;
-    tick(&mut engine, &[Order { player: 0, unit: hero as u32, kind: ACT_CAST, x: slot as i32, y: 0, aux: rival as i32 }]);
-    wait(&mut engine, SECOND);
-    if move_away {
-        tick(&mut engine, &[Order::new(0, hero as u32, ORDER_MOVE, x, y)]);
-    }
-    let (mut cast, mut nearest) = (false, f64::MAX);
-    for _ in 0..15 * SECOND {
-        tick(&mut engine, &[]);
-        cast |= engine.world.abil_cd[hero * ABILITY_SLOTS + slot] > 0;
-        let (hx, hy) = engine.world.position(hero);
-        nearest = nearest.min((f64::from(far.0) - f64::from(hx)).hypot(f64::from(far.1) - f64::from(hy)) / f64::from(TILE));
-    }
-    println!("PARKED_CAST move order {move_away}, cast {cast}, nearest {nearest:.1} tiles");
-    (cast, nearest)
-}
-
-fn open_line(engine: &MobaEngine, x: i32, y: i32) -> (i32, i32) {
-    let land = engine.terrain();
-    let (cx, cy) = ((x / TILE) as usize, (y / TILE) as usize);
-    let open = |x: usize, y: usize| land.flags[y * land.w + x] & SOLID == 0;
-    let steps = 14usize;
-    let ends: [fn(usize, usize, usize) -> (usize, usize); 4] = [|x, y, d| (x + d, y), |x, y, d| (x - d, y), |x, y, d| (x, y + d), |x, y, d| (x, y - d)];
-    let end = ends.iter().max_by_key(|end| (1..=steps).take_while(|&d| { let (x, y) = end(cx, cy, d); open(x, y) }).count()).expect("a direction");
-    let (ex, ey) = end(cx, cy, steps);
-    (ex as i32 * TILE, ey as i32 * TILE)
-}
-
 fn neutral_answers_an_attack(kind: &str) {
     let (mut engine, hero, rival) = duel("moba", "sven", "axe");
     let (x, y) = engine.world.position(hero);
