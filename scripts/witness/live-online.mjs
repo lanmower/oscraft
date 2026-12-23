@@ -16,6 +16,8 @@ const renderer = process.env.GAME_RENDERER || "webgl2";
 const wantedHashes = Number(process.env.HASH_FRAMES || 600);
 const relayPort = 8137;
 const room = "oscraft-" + Date.now();
+const { leftOut } = await (await fetch(new URL("version.json", siteUrl), { cache: "no-store", signal: AbortSignal.timeout(30000) })).json();
+if (!leftOut?.length) throw new Error("version.json names no files left out of the site");
 const results = [];
 const check = (name, ok) => { results.push({ name, ok: Boolean(ok) }); console.log((ok ? "PASS " : "FAIL ") + name); };
 fs.mkdirSync(outDir, { recursive: true });
@@ -39,7 +41,7 @@ const page = async (browser, label, url) => {
   const opened = await context.newPage();
   const errors = [];
   const planetRequests = [];
-  opened.on("request", (request) => { if (/\/(planet-(?!off\.js)|pump-worker)/.test(request.url())) planetRequests.push(request.url()); });
+  opened.on("request", (request) => { if (leftOut.some((rel) => new URL(request.url()).pathname.endsWith("/" + rel))) planetRequests.push(request.url()); });
   opened.on("pageerror", (error) => { if (!/Using exceptions for control flow/.test(String(error))) errors.push(String(error).slice(0, 300)); });
   opened.on("response", (answer) => { if (answer.status() >= 400) errors.push(answer.status() + " " + answer.url()); });
   await opened.goto(url, { waitUntil: "commit", timeout: 60000 });

@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 env:
-  CHROME_PATH: /usr/bin/google-chrome
+  CHROME_PATH: /usr/bin/chromium
 
 jobs:
   release:

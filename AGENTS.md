@@ -19,15 +19,16 @@ No comments in source: durable facts live here, names carry intent.
 - The game is bevy's web build (AnEntrypoint/bevy). The rules are its systems; this repository holds the content.
 - CI is `.github/workflows/ci.yml`: `scripts/check-all.mjs`, and the live-site witness (`scripts/witness/live-site.mjs`, headless Chromium with SwiftShader, waits on readiness). To test before pushing main, push a branch and run `gh workflow run ci.yml --ref <branch>`.
 - Pages is `.github/workflows/pages.yml`: it fetches bevy's game-preview release at deploy time (`scripts/cutover/fetch-bevy-bundle.mjs`) and never depends on a secret; retries cover 403, 429 and 5xx. The site keeps `game/`, `shell/` and `vendor/` side by side, because the online page asks for `../shell`; the root page opens `game/net.html` when the address has `room`, else `game/index.html`.
-- No Glasswater content (owner, 2026-12-23): bevy's planet around the map stays off, whatever the address says. `assemble-bevy-site.mjs` leaves its files out and adds `game/planet-off.js` to the game pages, which answers `planet=0` to every `URLSearchParams.get`: the page and the WebGPU wasm both ask that way. The deploy fails when bevy's gate changes; replace this with bevy's own switch when it has one. The planet's code is still inside the WebGPU wasm, unused.
+- No Glasswater content (owner, 2026-12-23): `assemble-bevy-site.mjs` writes the `planetSwitch.off` text of bevy's bundle manifest into `game/site.mjs` and leaves out its `planetFiles`, so the pages load `bevy-game-bare`, a build with no planet code. `version.json` lists the files as `leftOut`, and the live checks read them there. The deploy fails when the bundle names no switch.
 - `.github/workflows/game-tests.yml` tests the released game, started by hand (`-f jobs="rules match online"`). A red run is a defect of the game or the deploy, not a gate. The browser match needs a GPU: on software rendering the page answers too slowly to play.
-- `scripts/check-bevy-copies.mjs` compares the images, rules texts, recordings, hashes and definition files with the copies on bevy's main by git blob id. Bevy's CI replays its copies and compares every checkpoint hash, so equal files are proven there. A deliberate difference goes in `KNOWN_DRIFT` with bevy's blob id: `units_heroes.osd` is newer here (five `backswing_ms=53` values, all GUESS) and the image was not rebuilt from it.
+- `scripts/check-bevy-copies.mjs` compares the images, rules texts, recordings, hashes and definition files with the copies on bevy's main by git blob id. Bevy's CI replays its copies and compares every checkpoint hash, so equal files are proven there. A deliberate difference goes in `KNOWN_DRIFT` with bevy's blob id; there is none.
 - Bevy's scripts read the duel-routes models and textures from this repository's history at `d8e0e3a0` (`OSCRAFT_PACK_REV`), not from the tree.
 - Never rewrite this repository's history: bevy builds from commits here. Its CI job duel-witness checks out `51d2baec`, `wasm-duel/Cargo.toml` depends on `e6272ab4`, and its ports and duel art read `d8e0e3a0`. Four bevy capture scripts also read `/workspace/tmp/oscraft/reference`, outside the repository: do not delete it.
 - The Lua rules, the WebGL2 client, the generators of Lua tables, the generators that need 6.88g files outside the repository, and the 6.88g tables only they read were removed on 2026-12-22. They are in history at `d8e0e3a09c54f413cf8bfe56c44aee17b053e3cb`; that commit's AGENTS.md gives the 6.88g source of each rule. Bevy ports from there.
 
 ## Pack data
 
+- Morphling's base life is 150: 6.88g unit.ini gives 2150 and the hidden ability A0GN "Morphling Bug Fix" (ability.ini) takes 2000 away.
 - `units_forms.osd` (moba and bota: `terrorblade_demon_form`, `troll_warlord_melee_form`), the forms' `attr` lines after the gen-heroes anchor, and the images and recordings that hold them were made in bevy (f67cab5) and are copied here. It is last in each manifest, so no earlier unit index moves. GUESS: the demon form's missile speed 900; both forms use the hero's model.
 
 - Generated files carry no banner. Regenerate instead of editing:
@@ -94,7 +95,8 @@ No comments in source: durable facts live here, names carry intent.
 ## Items and economy
 
 - Bonuses are never stored: `change_items` applies the `item_totals` difference; `best_only` stats take the largest, the rest add.
-- Wind Lace, boots and Yasha do not stack with themselves: that rule is bevy's item code, and `items.osd` holds only the numbers.
+- Rules in bevy's code, with only the numbers in `items.osd`: the best counts, not the sum, of boots, of Yasha (Manta included), of Wind Lace and of the attack range of Dragon Lance and Hurricane Pike (`shared_bonus.rs`); Aether Lens lengthens the spells listed in `worn_reach.rs`; `mana_regen_amp` raises a hero's own mana regeneration (`hero_stats.rs`).
+- Boot speeds are the 6.88g numbers in the pack's unit: 50 is 49, 55 is 54, 60 is 59, 85 is 83, 100 is 98.
 - A recipe component must be declared before its item and cost no more.
 - `tuning.osd` keys must all be present and in range or the map is refused; the duel-routes curve is unchecked. The engine holds one rank per ability slot, per-player research bits, and xp with no levels.
 - Attributed units: `attr_rules.txt` `key=value`; every engine key present or refused.

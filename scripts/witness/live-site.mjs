@@ -10,7 +10,7 @@ if (!siteUrl || !outFile) {
   console.error("usage: live-site.mjs <site-url> <out.json>");
   process.exit(2);
 }
-const chromePath = process.env.CHROME_PATH || "/usr/bin/google-chrome";
+const chromePath = process.env.CHROME_PATH || "/usr/bin/chromium";
 const swiftshader = process.env.WITNESS_SWIFTSHADER === "1";
 const expectedVersion = process.env.EXPECT_VERSION || "";
 const port = 9461 + Math.floor(Math.random() * 500);
@@ -60,21 +60,21 @@ try {
     if (!canvas) await sleep(500);
   }
   result.timings.canvasMs = canvas ? Date.now() - started : null;
-  const wasmDeadline = Date.now() + 120000;
+  const wasmDeadline = Date.now() + 300000;
   let wasmStatus = null;
   while (Date.now() < wasmDeadline) {
-    wasmStatus = await evaluate("fetch('bevy-game-wasm_bg.wasm', { method: 'HEAD' }).then((r) => r.status).catch((e) => 'error ' + e.message)");
+    wasmStatus = await evaluate("fetch('bevy-game-bare_bg.wasm', { method: 'HEAD' }).then((r) => r.status).catch((e) => 'error ' + e.message)");
     if (wasmStatus === 200) break;
     await sleep(1000);
   }
   result.timings.wasmMs = wasmStatus === 200 ? Date.now() - started : null;
-  const planetNames = ["planet-host.mjs", "pump-worker.js", "planet-terrain.gz.bin", "planet-trees.gz.bin"];
   const planetDeadline = Date.now() + 300000;
-  let served = planetNames;
+  let served = ["unread"];
   while (served.length && Date.now() < planetDeadline) {
-    served = await evaluate("Promise.all(" + JSON.stringify(planetNames) + ".map((name) => fetch(name + '?' + Date.now(), { method: 'HEAD', cache: 'no-store' }).then((r) => r.status === 404 ? null : name + ' ' + r.status))).then((all) => all.filter(Boolean)).catch((e) => ['error ' + e.message])");
+    served = await evaluate("fetch('../version.json?' + Date.now(), { cache: 'no-store' }).then((r) => r.json()).then(({ leftOut }) => leftOut?.length ? Promise.all(leftOut.map((rel) => fetch('../' + rel + '?' + Date.now(), { method: 'HEAD', cache: 'no-store' }).then((r) => r.status === 404 ? null : rel + ' ' + r.status))) : ['version.json names no files left out']).then((all) => all.filter(Boolean)).catch((e) => ['error ' + e.message])");
     if (served.length) await sleep(5000);
   }
+  result.planetSwitch = await evaluate("import('./site.mjs?' + Date.now()).then(({ site }) => site.planet).catch((e) => 'error ' + e.message)");
   result.planetFiles = served;
   result.planetState = await evaluate("document.body.dataset.planetState || ''");
   result.title = await evaluate("document.title");
@@ -89,6 +89,7 @@ try {
   if (typeof result.version !== "object" || result.version.game !== "bevy") result.failures.push("version.json does not name bevy");
   if (expectedVersion && (typeof result.version !== "object" || result.version.version !== expectedVersion)) result.failures.push("version is not " + expectedVersion);
   if (served.length) result.failures.push("the site serves planet files: " + served.join(", "));
+  if (result.planetSwitch !== false) result.failures.push("the site's planet switch is " + result.planetSwitch);
   if (result.planetState) result.failures.push("the page built the planet");
   if (result.exceptions.length) result.failures.push(result.exceptions.length + " page exceptions");
   ws.close();

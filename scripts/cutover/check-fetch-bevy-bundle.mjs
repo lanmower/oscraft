@@ -15,14 +15,18 @@ const target = "9c4f8a58927b36902f59b41bfc9c6e72c9edfed7";
 const serveDir = path.join(tmp, "served");
 fs.mkdirSync(serveDir);
 const bundleTree = path.join(tmp, "tree");
-fs.mkdirSync(path.join(bundleTree, "web", "game"), { recursive: true });
-fs.mkdirSync(path.join(bundleTree, "web", "shell"), { recursive: true });
-fs.mkdirSync(path.join(bundleTree, "web", "vendor"), { recursive: true });
-fs.writeFileSync(path.join(bundleTree, "web", "game", "index.html"), '<!doctype html><meta charset="utf-8"><title>bevy</title>');
-fs.writeFileSync(path.join(bundleTree, "web", "game", "bevy-game-wasm.js"), "export const g = 1;");
-fs.writeFileSync(path.join(bundleTree, "web", "game", "net.js"), 'import { n } from "../shell/net.mjs";');
-fs.writeFileSync(path.join(bundleTree, "web", "shell", "net.mjs"), "export const n = 1;");
-fs.writeFileSync(path.join(bundleTree, "web", "vendor", "lib.js"), "export const v = 1;");
+fs.mkdirSync(path.join(bundleTree, "game"), { recursive: true });
+fs.mkdirSync(path.join(bundleTree, "shell"), { recursive: true });
+fs.mkdirSync(path.join(bundleTree, "vendor"), { recursive: true });
+fs.writeFileSync(path.join(bundleTree, "game", "index.html"), '<!doctype html><meta charset="utf-8"><title>bevy</title>');
+fs.writeFileSync(path.join(bundleTree, "game", "bevy-game-bare.js"), "export const g = 1;");
+fs.writeFileSync(path.join(bundleTree, "game", "net.js"), 'import { n } from "../shell/net.mjs";');
+fs.writeFileSync(path.join(bundleTree, "shell", "net.mjs"), "export const n = 1;");
+fs.writeFileSync(path.join(bundleTree, "vendor", "lib.js"), "export const v = 1;");
+const planetSwitch = { file: "game/site.mjs", on: "export const site = { planet: true };\n", off: "export const site = { planet: false };\n" };
+fs.writeFileSync(path.join(bundleTree, planetSwitch.file), planetSwitch.on);
+fs.writeFileSync(path.join(bundleTree, "game", "planet-host.mjs"), "export {};");
+fs.writeFileSync(path.join(bundleTree, "manifest.json"), JSON.stringify({ planetSwitch, planetFiles: ["game/planet-host.mjs"] }));
 const archiveFor = (name, members) => {
   const tgz = path.join(serveDir, name + ".tar.gz");
   if (members) {
@@ -32,7 +36,7 @@ const archiveFor = (name, members) => {
     const transform = Object.keys(members).filter((rel) => rel.startsWith("../")).map((rel) => "s|^\\./escaped/" + path.basename(rel) + "$|" + rel + "|");
     execFileSync("tar", ["-czf", tgz, ...transform.flatMap((t) => ["--transform", t]), "-C", stage, "."]);
   } else {
-    execFileSync("tar", ["-czf", tgz, "-C", bundleTree, "web"]);
+    execFileSync("tar", ["-czf", tgz, "-C", bundleTree, "."]);
   }
   return tgz;
 };
@@ -48,7 +52,7 @@ const scenario = (name, { digestOverride, conclusion = "success", omitAsset = fa
   const bytes = fs.readFileSync(tgz);
   fs.copyFileSync(tgz, path.join(serveDir, name + "-asset.tar.gz"));
   const release = path.join(tmp, name + "-release.json");
-  const assets = omitAsset ? [] : [{ name: "game-release.tar.gz", digest: "sha256:" + (digestOverride ?? sha(bytes)), browser_download_url: base + "/" + name + "-asset.tar.gz" }];
+  const assets = omitAsset ? [] : [{ name: "game-bundle.tar.gz", digest: "sha256:" + (digestOverride ?? sha(bytes)), browser_download_url: base + "/" + name + "-asset.tar.gz" }];
   fs.writeFileSync(release, JSON.stringify({ tag_name: "game-preview", target_commitish: target, assets }));
   const runs = path.join(tmp, name + "-runs.json");
   fs.writeFileSync(runs, JSON.stringify({ workflow_runs: [{ id: 49172771978, name: "game-release", head_sha: target, conclusion }] }));
@@ -73,15 +77,16 @@ const run = async (name, opts) => {
 const results = [];
 const check = (name, pass) => results.push([name, Boolean(pass)]);
 const good = await run("good");
-check("release fetched by tag, digest and witness verified, game, shell and vendor laid out side by side under a root page that opens the game", good.rc === 0 && /game\/index\.html/.test(fs.readFileSync(path.join(good.site, "index.html"), "utf8")) && fs.existsSync(path.join(good.site, "game", "bevy-game-wasm.js")) && fs.existsSync(path.join(good.site, "shell", "net.mjs")) && fs.existsSync(path.join(good.site, "vendor", "lib.js")));
+check("release fetched by tag, digest and witness verified, game, shell and vendor laid out side by side under a root page that opens the game", good.rc === 0 && /game\/index\.html/.test(fs.readFileSync(path.join(good.site, "index.html"), "utf8")) && fs.existsSync(path.join(good.site, "game", "bevy-game-bare.js")) && fs.existsSync(path.join(good.site, "shell", "net.mjs")) && fs.existsSync(path.join(good.site, "vendor", "lib.js")));
 check("version stamp names the release and commit", good.rc === 0 && JSON.parse(fs.readFileSync(path.join(good.site, "version.json"), "utf8")).version === "game-preview@9c4f8a58927b");
+check("the planet switch of the bundle reaches the site", good.rc === 0 && fs.readFileSync(path.join(good.site, planetSwitch.file), "utf8") === planetSwitch.off && !fs.existsSync(path.join(good.site, "game", "planet-host.mjs")));
 const badDigest = await run("baddigest", { digestOverride: "0".repeat(64) });
 check("digest mismatch refused", badDigest.rc === 1 && /sha256/.test(badDigest.stderr));
 const noRun = await run("norun", { conclusion: "failure" });
 check("no successful game-release run refused", noRun.rc === 1 && /no successful game-release run/.test(noRun.stderr));
 const noAsset = await run("noasset", { omitAsset: true });
 check("missing release asset refused", noAsset.rc === 1 && /has no asset/.test(noAsset.stderr));
-const escape = await run("escape", { members: { "web/game/index.html": "x", "../outside.js": "y" } });
+const escape = await run("escape", { members: { "game/index.html": "x", "../outside.js": "y" } });
 check("archive entry escaping the bundle refused", escape.rc === 1 && /escapes/.test(escape.stderr));
 const apiState = { apiHits: 0, assetHits: 0, apiFailures: 0, assetFailures: 0 };
 const apiTarball = fs.readFileSync(archiveFor("apigood"));
@@ -92,7 +97,7 @@ const apiServer = http.createServer((req, res) => {
     apiState.apiHits += 1;
     if (apiState.apiHits <= apiState.apiFailures) { res.statusCode = 403; res.end('{"message":"API rate limit exceeded"}'); return; }
     res.setHeader("content-type", "application/json");
-    res.end(JSON.stringify({ tag_name: "game-preview", target_commitish: target, assets: [{ name: "game-release.tar.gz", digest: "sha256:" + apiTarballSha, browser_download_url: apiBaseUrl + "/asset/game-release.tar.gz" }] }));
+    res.end(JSON.stringify({ tag_name: "game-preview", target_commitish: target, assets: [{ name: "game-bundle.tar.gz", digest: "sha256:" + apiTarballSha, browser_download_url: apiBaseUrl + "/asset/game-bundle.tar.gz" }] }));
     return;
   }
   if (url.startsWith("/repos/AnEntrypoint/bevy/actions/runs")) {
@@ -100,7 +105,7 @@ const apiServer = http.createServer((req, res) => {
     res.end(JSON.stringify({ workflow_runs: [{ id: 49172771978, name: "game-release", head_sha: target, conclusion: "success" }] }));
     return;
   }
-  if (url === "/asset/game-release.tar.gz") {
+  if (url === "/asset/game-bundle.tar.gz") {
     apiState.assetHits += 1;
     if (apiState.assetHits <= apiState.assetFailures) { res.statusCode = 403; res.end("forbidden"); return; }
     res.end(apiTarball);

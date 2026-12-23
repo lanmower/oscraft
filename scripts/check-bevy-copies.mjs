@@ -2,9 +2,7 @@ import path from "node:path";
 import { sleep } from "./lib/sleep.mjs";
 import { PACKS, trackedBlobs } from "./lib/pack-files.mjs";
 
-const KNOWN_DRIFT = new Map([
-  ["scenarios/moba/units_heroes.osd", "e66e073b87f621265eed919d825316cd13c6e436"],
-]);
+const KNOWN_DRIFT = new Map();
 const ATTEMPTS = 5;
 const headers = { accept: "application/vnd.github+json", "user-agent": "oscraft-ci" };
 if (process.env.GITHUB_TOKEN) headers.authorization = "Bearer " + process.env.GITHUB_TOKEN;

@@ -35,7 +35,7 @@ jobs:
     timeout-minutes: 15
     env:
       WITNESS_SWIFTSHADER: "1"
-      CHROME_PATH: /usr/bin/google-chrome
+      CHROME_PATH: /usr/bin/chromium
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

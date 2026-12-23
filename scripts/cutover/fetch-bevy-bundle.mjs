@@ -12,7 +12,7 @@ if (!outDir) {
 }
 const repo = process.env.BEVY_REPO || "AnEntrypoint/bevy";
 const tag = process.env.BEVY_RELEASE_TAG || "game-preview";
-const assetName = process.env.BEVY_ASSET || "game-release.tar.gz";
+const assetName = process.env.BEVY_ASSET || "game-bundle.tar.gz";
 const workflowName = process.env.BEVY_WORKFLOW || "game-release";
 const apiBase = process.env.BEVY_API_BASE || "https://api.github.com";
 const attempts = Number(process.env.BEVY_FETCH_ATTEMPTS || 5);
@@ -83,7 +83,10 @@ const copyTree = (from, to) => {
 };
 fs.rmSync(outDir, { recursive: true, force: true });
 fs.mkdirSync(outDir, { recursive: true });
-for (const tree of ["game", "shell", "vendor"]) copyTree(path.join(extracted, "web", tree), path.join(outDir, tree));
+for (const tree of ["game", "shell", "vendor"]) copyTree(path.join(extracted, tree), path.join(outDir, tree));
+const bundleManifest = path.join(extracted, "manifest.json");
+if (!fs.existsSync(bundleManifest)) fail("archive has no manifest.json");
+const { planetSwitch, planetFiles } = JSON.parse(fs.readFileSync(bundleManifest, "utf8"));
 fs.writeFileSync(path.join(outDir, "index.html"), '<!doctype html><html lang="en"><meta charset="utf-8"><title>bevy-jayzee game</title><link rel="icon" href="data:,"><a href="game/index.html">Play</a><script>location.replace((new URLSearchParams(location.search).has("room") ? "game/net.html" : "game/index.html") + location.search + location.hash)</script></html>\n');
 
 const files = {};
@@ -100,6 +103,8 @@ const manifest = {
   version: tag + "@" + target.slice(0, 12),
   gameWitness: "PASS",
   witness: { workflow: workflowName, runId: witness.id, conclusion: witness.conclusion, headSha: target, releaseTag: tag },
+  planetSwitch,
+  planetFiles,
   files,
 };
 fs.writeFileSync(path.join(outDir, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
