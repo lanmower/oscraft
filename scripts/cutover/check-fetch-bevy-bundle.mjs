@@ -18,7 +18,7 @@ const bundleTree = path.join(tmp, "tree");
 fs.mkdirSync(path.join(bundleTree, "web", "game"), { recursive: true });
 fs.mkdirSync(path.join(bundleTree, "web", "shell"), { recursive: true });
 fs.mkdirSync(path.join(bundleTree, "web", "vendor"), { recursive: true });
-fs.writeFileSync(path.join(bundleTree, "web", "game", "index.html"), "<!doctype html><title>bevy</title>");
+fs.writeFileSync(path.join(bundleTree, "web", "game", "index.html"), '<!doctype html><meta charset="utf-8"><title>bevy</title>');
 fs.writeFileSync(path.join(bundleTree, "web", "game", "bevy-game-wasm.js"), "export const g = 1;");
 fs.writeFileSync(path.join(bundleTree, "web", "game", "net.js"), 'import { n } from "../shell/net.mjs";');
 fs.writeFileSync(path.join(bundleTree, "web", "shell", "net.mjs"), "export const n = 1;");
