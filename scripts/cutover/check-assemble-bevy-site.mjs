@@ -33,6 +33,9 @@ const missing = run(bundle("missing", (m, d) => { fs.rmSync(path.join(d, "pkg", 
 results.push(["missing file refused", missing.rc === 1 && /missing/.test(missing.out)]);
 const escape = run(bundle("escape", (m) => { m.files["../outside.js"] = sha("x"); }), path.join(tmp, "site-e"));
 results.push(["path escape refused", escape.rc === 1]);
+const outside = 'import { n } from "../shell/net.mjs";';
+const unresolved = run(bundle("unresolved", (m, d) => { fs.writeFileSync(path.join(d, "net.js"), outside); m.files["net.js"] = sha(outside); }), path.join(tmp, "site-u"));
+results.push(["a page that loads a file outside the site refused", unresolved.rc === 1 && /net\.js -> \.\.\/shell\/net\.mjs/.test(unresolved.out)]);
 for (const [name, pass] of results) console.log((pass ? "PASS " : "FAIL ") + name);
 fs.rmSync(tmp, { recursive: true, force: true });
 const failed = results.filter(([, p]) => !p).length;

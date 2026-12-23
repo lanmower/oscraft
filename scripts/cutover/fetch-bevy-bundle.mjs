@@ -83,9 +83,8 @@ const copyTree = (from, to) => {
 };
 fs.rmSync(outDir, { recursive: true, force: true });
 fs.mkdirSync(outDir, { recursive: true });
-copyTree(path.join(extracted, "web", "game"), outDir);
-copyTree(path.join(extracted, "web", "shell"), path.join(outDir, "shell"));
-copyTree(path.join(extracted, "web", "vendor"), path.join(outDir, "vendor"));
+for (const tree of ["game", "shell", "vendor"]) copyTree(path.join(extracted, "web", tree), path.join(outDir, tree));
+fs.writeFileSync(path.join(outDir, "index.html"), '<!doctype html><html lang="en"><meta charset="utf-8"><title>bevy-jayzee game</title><link rel="icon" href="data:,"><a href="game/index.html">Play</a><script>location.replace((new URLSearchParams(location.search).has("room") ? "game/net.html" : "game/index.html") + location.search + location.hash)</script></html>\n');
 
 const files = {};
 const list = (dir) => {

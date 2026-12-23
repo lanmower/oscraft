@@ -31,5 +31,15 @@ for (const rel of Object.keys(files)) {
   fs.mkdirSync(path.dirname(to), { recursive: true });
   fs.copyFileSync(path.join(bundleDir, rel), to);
 }
+const unresolved = [];
+for (const rel of Object.keys(files)) {
+  if (!/\.(html|js|mjs)$/.test(rel) || rel.startsWith("vendor/xstate/")) continue;
+  const text = fs.readFileSync(path.join(siteDir, rel), "utf8");
+  for (const [, ref] of text.matchAll(/(?:from\s+|import\(\s*|src=|href=)["'](\.{1,2}\/[^"']+)["']/g)) {
+    const target = path.posix.normalize(path.posix.join(path.posix.dirname(rel), ref.split(/[?#]/)[0]));
+    if (target.startsWith("..") || !fs.existsSync(path.join(siteDir, target))) unresolved.push(rel + " -> " + ref);
+  }
+}
+if (unresolved.length) fail("the site lacks files its pages load: " + unresolved.join(", "));
 fs.writeFileSync(path.join(siteDir, "version.json"), JSON.stringify({ game: "bevy", version: manifest.version, bundleSha256: crypto.createHash("sha256").update(manifestText).digest("hex"), fileCount: Object.keys(files).length }, null, 2) + "\n");
 console.log("assembled " + Object.keys(files).length + " files at the root, version " + manifest.version);

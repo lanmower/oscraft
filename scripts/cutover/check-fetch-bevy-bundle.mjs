@@ -20,6 +20,7 @@ fs.mkdirSync(path.join(bundleTree, "web", "shell"), { recursive: true });
 fs.mkdirSync(path.join(bundleTree, "web", "vendor"), { recursive: true });
 fs.writeFileSync(path.join(bundleTree, "web", "game", "index.html"), "<!doctype html><title>bevy</title>");
 fs.writeFileSync(path.join(bundleTree, "web", "game", "bevy-game-wasm.js"), "export const g = 1;");
+fs.writeFileSync(path.join(bundleTree, "web", "game", "net.js"), 'import { n } from "../shell/net.mjs";');
 fs.writeFileSync(path.join(bundleTree, "web", "shell", "net.mjs"), "export const n = 1;");
 fs.writeFileSync(path.join(bundleTree, "web", "vendor", "lib.js"), "export const v = 1;");
 const archiveFor = (name, members) => {
@@ -72,7 +73,7 @@ const run = async (name, opts) => {
 const results = [];
 const check = (name, pass) => results.push([name, Boolean(pass)]);
 const good = await run("good");
-check("release fetched by tag, digest and witness verified, bundle laid out at the root", good.rc === 0 && fs.existsSync(path.join(good.site, "index.html")) && fs.existsSync(path.join(good.site, "bevy-game-wasm.js")) && fs.existsSync(path.join(good.site, "shell", "net.mjs")) && fs.existsSync(path.join(good.site, "vendor", "lib.js")));
+check("release fetched by tag, digest and witness verified, game, shell and vendor laid out side by side under a root page that opens the game", good.rc === 0 && /game\/index\.html/.test(fs.readFileSync(path.join(good.site, "index.html"), "utf8")) && fs.existsSync(path.join(good.site, "game", "bevy-game-wasm.js")) && fs.existsSync(path.join(good.site, "shell", "net.mjs")) && fs.existsSync(path.join(good.site, "vendor", "lib.js")));
 check("version stamp names the release and commit", good.rc === 0 && JSON.parse(fs.readFileSync(path.join(good.site, "version.json"), "utf8")).version === "game-preview@9c4f8a58927b");
 const badDigest = await run("baddigest", { digestOverride: "0".repeat(64) });
 check("digest mismatch refused", badDigest.rc === 1 && /sha256/.test(badDigest.stderr));

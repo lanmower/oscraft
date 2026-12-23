@@ -71,7 +71,9 @@ try {
   result.title = await evaluate("document.title");
   result.canvas = canvas;
   result.wasm = wasmStatus;
-  result.version = await evaluate("fetch('version.json', { cache: 'no-store' }).then((r) => r.json()).catch((e) => 'error ' + e.message)");
+  result.version = await evaluate("fetch('../version.json', { cache: 'no-store' }).then((r) => r.json()).catch((e) => 'error ' + e.message)");
+  result.page = await evaluate("location.pathname");
+  if (!result.page.endsWith("/game/index.html")) result.failures.push("the root opened " + result.page + ", not the game page");
   if (!canvas) result.failures.push("no game canvas within 300 s");
   if (result.title !== "bevy-jayzee game") result.failures.push("title is " + JSON.stringify(result.title));
   if (result.wasm !== 200) result.failures.push("wasm status " + result.wasm);

@@ -9,6 +9,7 @@ const name = (file, reader) => { if (tracked.has(file) && !readers.has(file)) { 
 const BOOKKEEPING = ["work/", "closes/", "247420/", ".gm/prd/"];
 const FIXED = {
   ".github/workflows/ci.yml": "GitHub Actions",
+  ".github/workflows/game-tests.yml": "GitHub Actions",
   ".github/workflows/pages.yml": "GitHub Actions",
   ".gitignore": "git",
   "AGENTS.md": "the agents working here",
@@ -18,7 +19,7 @@ const FIXED = {
 for (const [file, reader] of Object.entries(FIXED)) name(file, reader);
 for (const file of tracked) if (BOOKKEEPING.some((prefix) => file.startsWith(prefix))) name(file, "gm");
 
-const pending = [".github/workflows/ci.yml", ".github/workflows/pages.yml"];
+const pending = [".github/workflows/ci.yml", ".github/workflows/game-tests.yml", ".github/workflows/pages.yml"];
 const visit = (file, reader) => { if (name(file, reader) && /\.(mjs|cjs|js|py|sh)$/.test(file)) pending.push(file); };
 while (pending.length) {
   const file = pending.pop();

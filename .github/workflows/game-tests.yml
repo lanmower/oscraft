@@ -1,0 +1,135 @@
+name: game-tests
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - ci/game-tests
+
+permissions:
+  contents: read
+
+env:
+  CHROME_PATH: /usr/bin/google-chrome
+
+jobs:
+  release:
+    name: the bevy commit behind the released game
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.release.outputs.sha }}
+    steps:
+      - id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "sha=$(gh api repos/AnEntrypoint/bevy/releases/tags/game-preview --jq .target_commitish)" >> "$GITHUB_OUTPUT"
+
+  rules:
+    name: rules and whole bot matches on oscraft's packs
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: oscraft
+      - uses: actions/checkout@v4
+        with:
+          repository: AnEntrypoint/bevy
+          ref: ${{ needs.release.outputs.sha }}
+          path: bevy
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: bevy
+          cache-on-failure: true
+      - name: System libraries for Bevy
+        run: sudo rm -f /etc/apt/sources.list.d/microsoft*.list; sudo apt-get update && sudo apt-get install -y libasound2-dev libudev-dev libx11-dev libxkbcommon-dev libwayland-dev
+      - name: Play oscraft's packs against the old rules
+        working-directory: bevy
+        env:
+          OSCRAFT_DIR: ${{ github.workspace }}/oscraft
+          CARGO_INCREMENTAL: "0"
+        run: |
+          mkdir -p tests
+          cp ../oscraft/"tests/game_rules.rs" tests/oscraft_rules.rs
+          cargo test -p bevy-jayzee --test oscraft_rules --no-fail-fast \
+            --config 'profile.dev.opt-level=2' --config 'profile.dev.debug=0' \
+            --config 'profile.dev.package."*".opt-level=0' --config 'profile.dev.package."*".debug=0' \
+            --config 'profile.dev.package.jayzee-engine.opt-level=2' \
+            -- --nocapture --test-threads=4
+
+  match:
+    name: a whole ${{ matrix.pack }} match in the browser (${{ matrix.renderer }})
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        pack: [moba, bota]
+        renderer: [webgl2, webgpu]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: AnEntrypoint/bevy
+          ref: ${{ needs.release.outputs.sha }}
+          path: bevy
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Fetch the released game
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/cutover/fetch-bevy-bundle.mjs "$RUNNER_TEMP/bundle"
+      - run: npm ci
+        working-directory: bevy
+      - name: Play it by mouse and keyboard
+        working-directory: bevy
+        env:
+          GAME_PACK: ${{ matrix.pack }}
+          GAME_RENDERER: ${{ matrix.renderer }}
+          GAME_PLANET: "0"
+          FULL_MATCH_GPU: software
+          FULL_MATCH_MINUTES: "20"
+          FULL_MATCH_MIN_TICK_SHARE: "0"
+        run: node scripts/game-full-match-witness.cjs "$RUNNER_TEMP/bundle/game" "$RUNNER_TEMP/match"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: match-${{ matrix.pack }}-${{ matrix.renderer }}
+          path: ${{ runner.temp }}/match
+
+  online:
+    name: host and joiner on the live site, ${{ matrix.pack }} (${{ matrix.renderer }})
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        pack: [moba, bota]
+        renderer: [webgl2, webgpu]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: AnEntrypoint/bevy
+          ref: ${{ needs.release.outputs.sha }}
+          path: bevy
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+        working-directory: bevy
+      - name: Host, join, play and rejoin
+        env:
+          GAME_PACK: ${{ matrix.pack }}
+          GAME_RENDERER: ${{ matrix.renderer }}
+        run: node scripts/witness/live-online.mjs https://lanmower.github.io/oscraft/ bevy "$RUNNER_TEMP/online"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: online-${{ matrix.pack }}-${{ matrix.renderer }}
+          path: ${{ runner.temp }}/online

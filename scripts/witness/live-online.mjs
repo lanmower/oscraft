@@ -1,0 +1,111 @@
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
+import { sleep } from "../lib/sleep.mjs";
+
+const [siteUrl, bevyDir, outDir] = process.argv.slice(2);
+if (!siteUrl || !bevyDir || !outDir) {
+  console.error("usage: live-online.mjs <site-url> <bevy checkout with npm ci done> <out-dir>");
+  process.exit(2);
+}
+const { chromium } = createRequire(path.resolve(bevyDir, "package.json"))("playwright-core");
+const { SOFTWARE_ARGS } = createRequire(import.meta.url)(path.resolve(bevyDir, "scripts/lib/game-renderer.cjs"));
+const pack = process.env.GAME_PACK || "moba";
+const renderer = process.env.GAME_RENDERER || "webgl2";
+const wantedHashes = Number(process.env.HASH_FRAMES || 600);
+const relayPort = 8137;
+const room = "oscraft-" + Date.now();
+const results = [];
+const check = (name, ok) => { results.push({ name, ok: Boolean(ok) }); console.log((ok ? "PASS " : "FAIL ") + name); };
+fs.mkdirSync(outDir, { recursive: true });
+
+const page = async (browser, label, url) => {
+  const context = await browser.newContext({ viewport: { width: 640, height: 360 }, permissions: ["clipboard-read", "clipboard-write"] });
+  await context.addInitScript(() => { window.__watchHud = true; });
+  const opened = await context.newPage();
+  const errors = [];
+  opened.on("pageerror", (error) => { if (!/Using exceptions for control flow/.test(String(error))) errors.push(String(error).slice(0, 300)); });
+  opened.on("response", (answer) => { if (answer.status() >= 400) errors.push(answer.status() + " " + answer.url()); });
+  await opened.goto(url, { waitUntil: "commit", timeout: 60000 });
+  return { label, page: opened, errors };
+};
+const waitFor = (peer, what, test, arg, ms = 240000) => peer.page.waitForFunction(test, arg, { timeout: ms, polling: 250 }).catch(() => { throw new Error(peer.label + ": " + what + " did not happen within " + ms / 1000 + " s"); });
+const act = (peer, kind, arg = 0) => peer.page.evaluate(([k, a]) => window.__game.lobbyAction(k, a), [kind, arg]);
+const read = (peer) => peer.page.evaluate(() => {
+  const d = document.body.dataset;
+  const hud = window.__hud || {};
+  return { game: d.game, renderer: d.renderer, state: d.appState, tick: Number(d.tick || 0), seats: d.lobbySeats, seat: d.localSeat, checked: Number(d.hashChecked || 0), mismatches: Number(d.hashMismatches || 0), refused: Number(d.ordersRefused || 0), netError: d.netError || "", lobbyError: d.lobbyError || "", status: d.status || "", gold: hud.gold, hero: hud.hero && { name: hud.hero.name, unit: hud.hero.unit, level: hud.hero.level }, errors: (window.__game && window.__game.errors) || [] };
+});
+const heroAt = (state) => (/(?:^|;)pos=(-?\d+),(-?\d+)/.exec(state.status) || []).slice(1).map((v) => Number(v) / 65536);
+const units = (peer) => peer.page.evaluate(() => Object.fromEntries((document.body.dataset.allUnits || "").split(";").filter(Boolean).map((row) => { const [id, x, y] = row.split(":"); return [id, [Number(x) / 65536, Number(y) / 65536]]; })));
+
+const relay = spawn(process.execPath, [path.resolve(bevyDir, "scripts/nostr-relay.cjs"), String(relayPort)], { stdio: "inherit" });
+const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH || undefined, args: ["--no-sandbox", "--force-webrtc-ip-handling-policy=default_public_and_private_interfaces", "--allow-loopback-in-peer-connection", "--disable-features=WebRtcHideLocalIpsWithMdns,LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests", ...SOFTWARE_ARGS] });
+const report = { siteUrl, pack, renderer };
+let host;
+let joiner;
+try {
+  await sleep(1500);
+  const address = new URL(siteUrl);
+  for (const [name, value] of Object.entries({ role: "host", relay: "ws://127.0.0.1:" + relayPort, room, game: pack, renderer, planet: "0" })) address.searchParams.set(name, value);
+  host = await page(browser, "host", address.href);
+  await waitFor(host, "the lobby", () => document.body?.dataset.appState === "Lobby");
+  const invite = new URL(await host.page.evaluate(() => window.__game.invite));
+  check("the site root sends an online address to the online page: " + invite.pathname, invite.pathname.endsWith("/game/net.html"));
+  invite.searchParams.set("renderer", renderer);
+  invite.searchParams.set("planet", "0");
+  joiner = await page(browser, "joiner", invite.href);
+  await waitFor(joiner, "the lobby and a peer", () => document.body?.dataset.appState === "Lobby" && window.__game?.peers > 0);
+  await waitFor(host, "a peer", () => window.__game?.peers > 0);
+  await act(joiner, 0, 1);
+  for (const peer of [host, joiner]) await waitFor(peer, "the joiner in seat 1", () => (document.body.dataset.lobbySeats || "")[1] === "H");
+  await act(joiner, 2);
+  await waitFor(host, "bots in the other seats", () => (document.body.dataset.lobbySeats || "0").indexOf("0") === -1);
+  await act(host, 4);
+  for (const peer of [host, joiner]) await waitFor(peer, "the match", () => document.body.dataset.appState === "Match");
+  for (const peer of [host, joiner]) await waitFor(peer, "a living hero", () => /(?:^|;)hero=\d+/.test(document.body.dataset.status || ""));
+  for (const peer of [host, joiner]) {
+    const other = peer === host ? joiner : host;
+    const before = await read(peer);
+    const [x, y] = heroAt(before);
+    const [baseX, baseY] = [x < 120 ? x + 8 : x - 8, y < 120 ? y + 8 : y - 8];
+    await peer.page.evaluate((target) => { document.body.dataset.walkTo = target; }, Math.round(baseX * 65536) + "," + Math.round(baseY * 65536));
+    const unit = /hero=(\d+)/.exec(before.status)[1];
+    const moved = await waitFor(other, "the " + peer.label + "'s hero moving on the other page", ([id, ox, oy]) => {
+      const row = (document.body.dataset.allUnits || "").split(";").find((text) => text.startsWith(id + ":"));
+      if (!row) return false;
+      const [, ux, uy] = row.split(":");
+      return Math.hypot(Number(ux) / 65536 - ox, Number(uy) / 65536 - oy) > 2;
+    }, [unit, x, y], 180000).then(() => true, (error) => { console.log(error.message); return false; });
+    check("the " + peer.label + "'s move order moves its hero on the other page", moved);
+  }
+  await waitFor(joiner, wantedHashes + " verified host hashes", (n) => Number(document.body.dataset.hashChecked || 0) >= n, wantedHashes, 900000);
+  report.host = await read(host);
+  report.joiner = await read(joiner);
+  report.units = { host: Object.keys(await units(host)).length, joiner: Object.keys(await units(joiner)).length };
+  check("both pages play " + pack, report.host.game === pack && report.joiner.game === pack);
+  check("the joiner verified " + report.joiner.checked + " host hashes with no mismatch", report.joiner.checked >= wantedHashes && report.joiner.mismatches === 0);
+  check("no order was refused", report.host.refused === 0 && report.joiner.refused === 0);
+  await joiner.page.reload({ waitUntil: "commit" });
+  const back = await waitFor(joiner, "the joiner back in the match after a reload", () => document.body?.dataset.appState === "Match" && Number(document.body.dataset.hashChecked || 0) > 20, null, 300000).then(() => true, (error) => { console.log(error.message); return false; });
+  const again = await read(joiner).catch((error) => ({ error: String(error) }));
+  report.rejoined = again;
+  check("a reloaded joiner comes back to its seat and its hashes still match", back && again.mismatches === 0 && again.seat === "1");
+} catch (error) {
+  check(String(error.message).split("\n")[0], false);
+} finally {
+  for (const peer of [host, joiner].filter(Boolean)) {
+    await peer.page.screenshot({ path: path.join(outDir, peer.label + ".jpg"), type: "jpeg", quality: 70, timeout: 60000 }).catch(() => {});
+    report[peer.label + "End"] = await read(peer).catch((error) => ({ error: String(error) }));
+    report[peer.label + "Errors"] = peer.errors;
+    check("no page error or failed request on the " + peer.label + (peer.errors.length ? ": " + peer.errors.slice(0, 3).join(" | ") : ""), peer.errors.length === 0);
+  }
+  await browser.close();
+  relay.kill();
+}
+report.results = results;
+fs.writeFileSync(path.join(outDir, "live-online.json"), JSON.stringify(report, null, 2) + "\n");
+const failed = results.filter(({ ok }) => !ok).length;
+console.log("LIVE_ONLINE " + (failed ? "FAIL " + failed : "PASS") + " of " + results.length + " " + JSON.stringify({ host: report.hostEnd, joiner: report.joinerEnd }));
+process.exit(failed ? 1 : 0);
