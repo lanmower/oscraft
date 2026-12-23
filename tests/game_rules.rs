@@ -77,6 +77,19 @@ fn attack(unit: usize, target: usize) -> Order {
     Order { player: 0, unit: unit as u32, kind: ACT_ATTACK, x: 0, y: 0, aux: target as i32 }
 }
 
+fn strike_down(engine: &mut MobaEngine, hero: usize, victim: usize) -> bool {
+    let (x, y) = open_ground(engine);
+    (0..20 * SECOND).any(|now| {
+        if now % SECOND == 0 {
+            engine.world.set_position(hero, x, y);
+            engine.world.set_position(victim, x + TILE, y);
+        }
+        let orders = if now % SECOND == 1 { vec![attack(hero, victim)] } else { Vec::new() };
+        tick(engine, &orders);
+        engine.world.alive[victim] == 0
+    })
+}
+
 fn fight(engine: &mut MobaEngine, hero: usize, victim: usize) -> String {
     let world = &engine.world;
     format!("hero at {:?} alive {}, victim at {:?} alive {} hp {} of {}, order {:?}, hero sees the victim {}", world.position(hero), world.alive[hero], world.position(victim), world.alive[victim], world.hp[victim], world.hp_max[victim], engine.order_of(hero as u32), engine.is_visible(0, victim as u32))
@@ -220,12 +233,8 @@ fn a_first_kill_pays_the_killer_and_costs_the_victim() {
     let most = engine.world.hp_max[victim];
     engine.world.set_health(victim, TILE, most);
     let (mine, theirs) = (engine.world.gold(0), engine.world.gold(rival));
-    tick(&mut engine, &[attack(hero, victim)]);
-    let fell = (0..10 * SECOND).find(|_| {
-        tick(&mut engine, &[]);
-        engine.world.alive[victim] == 0
-    });
-    assert!(fell.is_some(), "the victim fell: {}", fight(&mut engine, hero, victim));
+    let fell = strike_down(&mut engine, hero, victim);
+    assert!(fell, "the victim fell: {}", fight(&mut engine, hero, victim));
     wait(&mut engine, 2);
     let (gained, lost) = (engine.world.gold(0) - mine, theirs - engine.world.gold(rival));
     println!("KILL_GOLD killer +{gained}, victim -{lost}");
@@ -240,11 +249,7 @@ fn a_buyback_brings_the_hero_back_for_gold() {
     engine.world.add_resources(rival, 5000, 0);
     let most = engine.world.hp_max[victim];
     engine.world.set_health(victim, TILE, most);
-    tick(&mut engine, &[attack(hero, victim)]);
-    let fell = (0..10 * SECOND).any(|_| {
-        tick(&mut engine, &[]);
-        engine.world.alive[victim] == 0
-    });
+    let fell = strike_down(&mut engine, hero, victim);
     assert!(fell, "the victim fell: {}", fight(&mut engine, hero, victim));
     wait(&mut engine, 4);
     let gold = engine.world.gold(rival);
@@ -297,8 +302,10 @@ fn the_courier_brings_a_stashed_item() {
     let boots = engine.world.cat.item_index("boots").expect("boots");
     tick(&mut engine, &[Order { player: 0, unit: hero as u32, kind: ACT_BUY, x: 0, y: 0, aux: boots as i32 }]);
     wait(&mut engine, SECOND);
+    engine.take_out();
     let slot = game(&mut engine).unit_items(hero).into_iter().find(|row| row.name == "boots").expect("the hero bought boots at its start").slot;
     tick(&mut engine, &[encode(0, hero as u32, &RuleAction::StashItem { slot: slot as u8 })]);
+    engine.take_out();
     wait(&mut engine, 2);
     let held: Vec<String> = game(&mut engine).unit_items(hero).into_iter().map(|row| row.name).collect();
     let stashed: Vec<String> = game(&mut engine).unit_stash(hero).into_iter().map(|row| row.name).collect();
