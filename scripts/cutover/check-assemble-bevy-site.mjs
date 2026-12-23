@@ -36,6 +36,21 @@ results.push(["path escape refused", escape.rc === 1]);
 const outside = 'import { n } from "../shell/net.mjs";';
 const unresolved = run(bundle("unresolved", (m, d) => { fs.writeFileSync(path.join(d, "net.js"), outside); m.files["net.js"] = sha(outside); }), path.join(tmp, "site-u"));
 results.push(["a page that loads a file outside the site refused", unresolved.rc === 1 && /net\.js -> \.\.\/shell\/net\.mjs/.test(unresolved.out)]);
+const gate = "if (query.get('planet') === '0') return; import('./planet-host.mjs');";
+const planetBundle = (name, renderer) => bundle(name, (m, d) => {
+  const planet = { "game/index.html": '<!doctype html><meta charset="utf-8"><script type="module" src="./renderer.mjs"></script>', "game/renderer.mjs": renderer, "game/planet-host.mjs": "export {};", "game/pump-worker.js": "0;", "game/planet-terrain.gz.bin": "ground" };
+  fs.mkdirSync(path.join(d, "game"));
+  for (const [rel, text] of Object.entries(planet)) { fs.writeFileSync(path.join(d, rel), text); m.files[rel] = sha(text); }
+});
+const planetSite = path.join(tmp, "site-p");
+const planetless = run(planetBundle("planet", gate), planetSite);
+results.push(["planet files are left out of the site", planetless.rc === 0 && fs.readdirSync(path.join(planetSite, "game")).sort().join() === "index.html,planet-off.js,renderer.mjs"]);
+const page = planetless.rc === 0 ? fs.readFileSync(path.join(planetSite, "game", "index.html"), "utf8") : "";
+results.push(["the page turns the planet off before its own scripts", page.indexOf("./planet-off.js") > 0 && page.indexOf("./planet-off.js") < page.indexOf("./renderer.mjs")]);
+const answers = planetless.rc === 0 ? execFileSync(process.execPath, ["-e", fs.readFileSync(path.join(planetSite, "game", "planet-off.js"), "utf8") + 'const q = new URLSearchParams("planet=1&game=bota"); console.log(q.get("planet"), q.get("game"), new URLSearchParams("").get("planet"));'], { encoding: "utf8" }).trim() : "";
+results.push(["every address reads planet=0 and keeps its other parameters", answers === "0 bota 0"]);
+const ungated = run(planetBundle("ungated", "import('./planet-host.mjs');"), path.join(tmp, "site-g"));
+results.push(["a bundle whose planet cannot be turned off refused", ungated.rc === 1 && /planet gate/.test(ungated.out)]);
 for (const [name, pass] of results) console.log((pass ? "PASS " : "FAIL ") + name);
 fs.rmSync(tmp, { recursive: true, force: true });
 const failed = results.filter(([, p]) => !p).length;

@@ -38,10 +38,12 @@ const page = async (browser, label, url) => {
   });
   const opened = await context.newPage();
   const errors = [];
+  const planetRequests = [];
+  opened.on("request", (request) => { if (/\/(planet-(?!off\.js)|pump-worker)/.test(request.url())) planetRequests.push(request.url()); });
   opened.on("pageerror", (error) => { if (!/Using exceptions for control flow/.test(String(error))) errors.push(String(error).slice(0, 300)); });
   opened.on("response", (answer) => { if (answer.status() >= 400) errors.push(answer.status() + " " + answer.url()); });
   await opened.goto(url, { waitUntil: "commit", timeout: 60000 });
-  return { label, page: opened, errors };
+  return { label, page: opened, errors, planetRequests };
 };
 const waitFor = (peer, what, test, arg, ms = 240000) => peer.page.waitForFunction(test, arg, { timeout: ms, polling: 250 }).catch(() => { throw new Error(peer.label + ": " + what + " did not happen within " + ms / 1000 + " s"); });
 const act = (peer, kind, arg = 0) => peer.page.evaluate(([k, a]) => window.__game.lobbyAction(k, a), [kind, arg]);
@@ -61,13 +63,12 @@ let joiner;
 try {
   await sleep(1500);
   const address = new URL(siteUrl);
-  for (const [name, value] of Object.entries({ role: "host", relay: "ws://127.0.0.1:" + relayPort, room, game: pack, renderer, planet: "0" })) address.searchParams.set(name, value);
+  for (const [name, value] of Object.entries({ role: "host", relay: "ws://127.0.0.1:" + relayPort, room, game: pack, renderer })) address.searchParams.set(name, value);
   host = await page(browser, "host", address.href);
   await waitFor(host, "the lobby", () => document.body?.dataset.appState === "Lobby");
   const invite = new URL(await host.page.evaluate(() => window.__game.invite));
   check("the site root sends an online address to the online page: " + invite.pathname, invite.pathname.endsWith("/game/net.html"));
   invite.searchParams.set("renderer", renderer);
-  invite.searchParams.set("planet", "0");
   joiner = await page(browser, "joiner", invite.href);
   await waitFor(joiner, "the lobby and a peer", () => document.body?.dataset.appState === "Lobby" && window.__game?.peers > 0);
   await waitFor(host, "a peer", () => window.__game?.peers > 0);
@@ -101,6 +102,10 @@ try {
   report.units = { host: Object.keys(await units(host)).length, joiner: Object.keys(await units(joiner)).length };
   check("both pages play " + pack, report.host.game === pack && report.joiner.game === pack);
   check("the joiner verified " + report.joiner.checked + " host hashes with no mismatch", report.joiner.checked >= wantedHashes && report.joiner.mismatches === 0);
+  for (const peer of [host, joiner]) {
+    const planet = await peer.page.evaluate(() => document.body.dataset.planetState || document.body.dataset.planetError || "");
+    check("the " + peer.label + " has no planet and asked for none of its files" + (planet || peer.planetRequests.length ? ": " + planet.slice(0, 200) + " " + peer.planetRequests.join(" ") : ""), !planet && peer.planetRequests.length === 0);
+  }
   check("no order was refused", report.host.refused === 0 && report.joiner.refused === 0);
   const keys = () => joiner.page.evaluate(() => ({ slot: Object.values(sessionStorage).join(","), keys: Object.fromEntries(Object.keys(localStorage).filter((name) => name.endsWith("zn_pk")).map((name) => [name.split(":").at(-2), localStorage.getItem(name).slice(0, 8)])) })).catch((error) => String(error));
   report.keysBefore = await keys();
