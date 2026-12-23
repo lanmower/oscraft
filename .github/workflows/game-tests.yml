@@ -2,6 +2,10 @@ name: game-tests
 
 on:
   workflow_dispatch:
+    inputs:
+      jobs:
+        description: which of rules, match and online to run
+        default: rules match online
   push:
     branches:
       - ci/game-tests
@@ -27,6 +31,7 @@ jobs:
   rules:
     name: rules and whole bot matches on oscraft's packs
     needs: release
+    if: contains(inputs.jobs || 'rules match online', 'rules')
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
@@ -62,6 +67,7 @@ jobs:
   match:
     name: a whole ${{ matrix.pack }} match in the browser (${{ matrix.renderer }})
     needs: release
+    if: contains(inputs.jobs || 'rules match online', 'match')
     runs-on: ubuntu-latest
     timeout-minutes: 75
     strategy:
@@ -104,6 +110,7 @@ jobs:
   online:
     name: host and joiner on the live site, ${{ matrix.pack }} (${{ matrix.renderer }})
     needs: release
+    if: contains(inputs.jobs || 'rules match online', 'online')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
