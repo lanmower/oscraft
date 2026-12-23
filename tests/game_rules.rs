@@ -16,12 +16,13 @@ const MINUTE: u32 = 60 * SECOND;
 const ANCIENT_FILTER: i64 = 2048;
 const NEUTRAL: u8 = 255;
 const LONGEST_MATCH_MINUTES: u32 = 75;
+const UNIT_SLOTS: usize = 1024;
 
 fn load(pack: &str) -> MobaEngine {
     let dir = std::env::var("OSCRAFT_DIR").expect("OSCRAFT_DIR names the oscraft checkout");
     let image = std::fs::read(format!("{dir}/scenarios/{pack}/{pack}.osdt")).expect("the image");
     let rules = std::fs::read_to_string(format!("{dir}/scenarios/{pack}/attr_rules.txt")).expect("the rules");
-    MobaEngine::new(load_native(&image, &rules, 1024).expect("the pack loads"))
+    MobaEngine::new(load_native(&image, &rules, UNIT_SLOTS).expect("the pack loads"))
 }
 
 fn tick(engine: &mut MobaEngine, orders: &[Order]) {
@@ -68,11 +69,17 @@ fn duel(pack: &str, hero: &str, foe: &str) -> (MobaEngine, usize, usize) {
     let (x, y) = open_ground(&engine);
     engine.world.set_position(mine, x, y);
     engine.world.set_position(theirs, x + TILE, y);
+    wait(&mut engine, 2);
     (engine, mine, theirs)
 }
 
 fn attack(unit: usize, target: usize) -> Order {
     Order { player: 0, unit: unit as u32, kind: ACT_ATTACK, x: 0, y: 0, aux: target as i32 }
+}
+
+fn fight(engine: &mut MobaEngine, hero: usize, victim: usize) -> String {
+    let world = &engine.world;
+    format!("hero at {:?} alive {}, victim at {:?} alive {} hp {} of {}, order {:?}, hero sees the victim {}", world.position(hero), world.alive[hero], world.position(victim), world.alive[victim], world.hp[victim], world.hp_max[victim], engine.order_of(hero as u32), engine.is_visible(0, victim as u32))
 }
 
 fn cast(engine: &mut MobaEngine, unit: usize, ability: &str) {
@@ -218,7 +225,7 @@ fn a_first_kill_pays_the_killer_and_costs_the_victim() {
         tick(&mut engine, &[]);
         engine.world.alive[victim] == 0
     });
-    assert!(fell.is_some(), "the victim fell");
+    assert!(fell.is_some(), "the victim fell: {}", fight(&mut engine, hero, victim));
     wait(&mut engine, 2);
     let (gained, lost) = (engine.world.gold(0) - mine, theirs - engine.world.gold(rival));
     println!("KILL_GOLD killer +{gained}, victim -{lost}");
@@ -238,7 +245,7 @@ fn a_buyback_brings_the_hero_back_for_gold() {
         tick(&mut engine, &[]);
         engine.world.alive[victim] == 0
     });
-    assert!(fell, "the victim fell");
+    assert!(fell, "the victim fell: {}", fight(&mut engine, hero, victim));
     wait(&mut engine, 4);
     let gold = engine.world.gold(rival);
     tick(&mut engine, &[encode(rival, victim as u32, &RuleAction::Buyback)]);
@@ -257,7 +264,7 @@ fn runes_come_on_time_and_pay() {
     let hero = hero_of(&engine, 0);
     let mut rounds = Vec::new();
     for round in 0..3 {
-        let runes: Vec<(String, i64, i64)> = game(&mut engine).ground_items().into_iter().filter(|row| row.name.contains("rune")).map(|row| (row.name, row.x, row.y)).collect();
+        let runes: Vec<(String, i64, i64)> = game(&mut engine).ground_items().into_iter().filter(|row| row.name.starts_with("bottle_")).map(|row| (row.name, row.x, row.y)).collect();
         println!("RUNES round {round} tick {} {runes:?}", engine.tick_number());
         for (name, x, y) in &runes {
             let gold = engine.world.gold(0);
@@ -266,14 +273,14 @@ fn runes_come_on_time_and_pay() {
             println!("RUNE {name} gold {}", engine.world.gold(0) - gold);
             rounds.push((round, name.clone(), engine.world.gold(0) - gold));
         }
-        let left = game(&mut engine).ground_items().into_iter().filter(|row| row.name.contains("rune")).count();
+        let left = game(&mut engine).ground_items().into_iter().filter(|row| row.name.starts_with("bottle_")).count();
         assert_eq!(left, 0, "round {round}: every rune is picked up by a hero standing on it");
         let next = (engine.tick_number() / (2 * MINUTE) + 1) * 2 * MINUTE + 4;
         while engine.tick_number() < next {
             tick(&mut engine, &[]);
         }
     }
-    let paid = |round: usize| rounds.iter().filter(|row| row.0 == round && row.1 == "bounty_rune").map(|row| row.2).collect::<Vec<_>>();
+    let paid = |round: usize| rounds.iter().filter(|row| row.0 == round && row.1 == "bottle_bounty").map(|row| row.2).collect::<Vec<_>>();
     assert!(!paid(0).is_empty() && paid(0).iter().all(|gold| (100..=110).contains(gold)), "the first bounty pays 100: {rounds:?}");
     assert_eq!(paid(1).len(), 1, "one bounty rune at 2:00: {rounds:?}");
     assert!((54..=64).contains(&paid(1)[0]), "50 + 2 a minute at 2:00: {rounds:?}");
@@ -293,7 +300,9 @@ fn the_courier_brings_a_stashed_item() {
     let slot = game(&mut engine).unit_items(hero).into_iter().find(|row| row.name == "boots").expect("the hero bought boots at its start").slot;
     tick(&mut engine, &[encode(0, hero as u32, &RuleAction::StashItem { slot: slot as u8 })]);
     wait(&mut engine, 2);
-    assert!(game(&mut engine).unit_stash(hero).iter().any(|row| row.name == "boots"), "the boots are in the stash");
+    let held: Vec<String> = game(&mut engine).unit_items(hero).into_iter().map(|row| row.name).collect();
+    let stashed: Vec<String> = game(&mut engine).unit_stash(hero).into_iter().map(|row| row.name).collect();
+    assert!(stashed.iter().any(|name| name == "boots"), "the boots are in the stash: held {held:?}, stash {stashed:?}, messages {:?}", engine.take_out());
     let (x, y) = open_ground(&engine);
     engine.world.set_position(hero, x, y);
     engine.world.set_health(hero, 20_000 * TILE, 20_000 * TILE);
@@ -304,6 +313,38 @@ fn the_courier_brings_a_stashed_item() {
     });
     println!("COURIER delivered after {came:?} ticks");
     assert!(came.is_some(), "the courier brought the boots within two minutes");
+}
+
+fn lane_creeps(engine: &MobaEngine) -> usize {
+    (0..engine.world.n).filter(|&unit| engine.world.alive[unit] != 0 && engine.world.owner(unit) != NEUTRAL && engine.is_mobile(unit as u32) && !engine.world.is_hero(unit)).count()
+}
+
+fn waves_keep_coming_for_an_hour(pack: &str) {
+    let mut engine = load(pack);
+    let mut last_new_unit = 0;
+    let mut used = engine.world.n;
+    for now in 0..60 * MINUTE {
+        tick(&mut engine, &[]);
+        if engine.world.n > used {
+            used = engine.world.n;
+            last_new_unit = now;
+        }
+        if now % (5 * MINUTE) == 0 {
+            println!("WAVES {pack} {} min, {} lane units alive, {used} of {UNIT_SLOTS} unit slots used", now / MINUTE, lane_creeps(&engine));
+        }
+    }
+    let alive = lane_creeps(&engine);
+    assert!(alive > 6, "{pack}: {alive} lane units are left after an hour; the last new unit came at minute {} and {used} of {UNIT_SLOTS} slots are used", last_new_unit / MINUTE);
+}
+
+#[test]
+fn moba_waves_keep_coming_for_an_hour() {
+    waves_keep_coming_for_an_hour("moba");
+}
+
+#[test]
+fn bota_waves_keep_coming_for_an_hour() {
+    waves_keep_coming_for_an_hour("bota");
 }
 
 fn bots_play_to_the_end(pack: &str) {
@@ -346,7 +387,7 @@ fn bots_play_to_the_end(pack: &str) {
                 ancients[side] += usize::from(game(&mut engine).filter_bits(unit) & ANCIENT_FILTER != 0);
             }
             let rows: Vec<String> = view.scoreboard.iter().map(|row| format!("{} L{} {}/{}/{} cs{} g{} i{}", row.hero, row.level, row.kills, row.deaths, row.assists, row.last_hits, row.gold, row.items.len())).collect();
-            println!("MATCH {pack} {} min kills {:?} structures {standing:?} ancients {ancients:?} winner {:?} | {}", now / MINUTE, view.kills, view.winner, rows.join(" | "));
+            println!("MATCH {pack} {} min kills {:?} structures {standing:?} ancients {ancients:?} unit slots used {count} of {UNIT_SLOTS} winner {:?} | {}", now / MINUTE, view.kills, view.winner, rows.join(" | "));
         }
         if view.winner.is_some() {
             won = view.winner;
