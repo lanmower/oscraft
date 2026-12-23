@@ -35,7 +35,7 @@ const act = (peer, kind, arg = 0) => peer.page.evaluate(([k, a]) => window.__gam
 const read = (peer) => peer.page.evaluate(() => {
   const d = document.body.dataset;
   const hud = window.__hud || {};
-  return { game: d.game, renderer: d.renderer, state: d.appState, tick: Number(d.tick || 0), seats: d.lobbySeats, seat: d.localSeat, checked: Number(d.hashChecked || 0), mismatches: Number(d.hashMismatches || 0), refused: Number(d.ordersRefused || 0), netError: d.netError || "", lobbyError: d.lobbyError || "", status: d.status || "", gold: hud.gold, hero: hud.hero && { name: hud.hero.name, unit: hud.hero.unit, level: hud.hero.level }, errors: (window.__game && window.__game.errors) || [] };
+  return { game: d.game, renderer: d.renderer, state: d.appState, tick: Number(d.tick || 0), seats: d.lobbySeats, seat: d.localSeat, checked: Number(d.hashChecked || 0), mismatches: Number(d.hashMismatches || 0), refused: Number(d.ordersRefused || 0), netError: d.netError || "", lobbyError: d.lobbyError || "", status: d.status || "", gold: hud.gold, hero: hud.hero && { name: hud.hero.name, unit: hud.hero.unit, level: hud.hero.level }, errors: (window.__game && window.__game.errors) || [], peers: window.__game?.peers, events: (window.__game?.events || []).slice(-8), notices: hud.notices, acts: (hud.buttons || []).map((button) => button.act) };
 });
 const heroAt = (state) => (/(?:^|;)pos=(-?\d+),(-?\d+)/.exec(state.status) || []).slice(1).map((v) => Number(v) / 65536);
 const units = (peer) => peer.page.evaluate(() => Object.fromEntries((document.body.dataset.allUnits || "").split(";").filter(Boolean).map((row) => { const [id, x, y] = row.split(":"); return [id, [Number(x) / 65536, Number(y) / 65536]]; })));
@@ -58,6 +58,8 @@ try {
   joiner = await page(browser, "joiner", invite.href);
   await waitFor(joiner, "the lobby and a peer", () => document.body?.dataset.appState === "Lobby" && window.__game?.peers > 0);
   await waitFor(host, "a peer", () => window.__game?.peers > 0);
+  report.lobbyActs = (await read(joiner)).acts;
+  check("the joiner's lobby has a control to take a seat: " + report.lobbyActs.join(" "), report.lobbyActs.some((name) => /claim|seat/i.test(name)));
   await act(joiner, 0, 1);
   for (const peer of [host, joiner]) await waitFor(peer, "the joiner in seat 1", () => (document.body.dataset.lobbySeats || "")[1] === "H");
   await act(joiner, 2);
@@ -91,6 +93,13 @@ try {
   const back = await waitFor(joiner, "the joiner back in the match after a reload", () => document.body?.dataset.appState === "Match" && Number(document.body.dataset.hashChecked || 0) > 20, null, 300000).then(() => true, (error) => { console.log(error.message); return false; });
   const again = await read(joiner).catch((error) => ({ error: String(error) }));
   report.rejoined = again;
+  if (!back) {
+    const fresh = await page(browser, "fresh page", invite.href);
+    const arrived = await waitFor(fresh, "a peer", () => window.__game?.peers > 0, null, 120000).then(() => true, () => false);
+    await sleep(30000);
+    report.fresh = await read(fresh).catch((error) => ({ error: String(error) }));
+    console.log("FRESH_PAGE peer " + arrived + " " + JSON.stringify(report.fresh).slice(0, 900));
+  }
   check("a reloaded joiner comes back to its seat and its hashes still match", back && again.mismatches === 0 && again.seat === "1");
 } catch (error) {
   check(String(error.message).split("\n")[0], false);
@@ -107,5 +116,6 @@ try {
 report.results = results;
 fs.writeFileSync(path.join(outDir, "live-online.json"), JSON.stringify(report, null, 2) + "\n");
 const failed = results.filter(({ ok }) => !ok).length;
+console.log("REJOINED " + JSON.stringify({ ...report.rejoined, status: undefined }));
 console.log("LIVE_ONLINE " + (failed ? "FAIL " + failed : "PASS") + " of " + results.length + " " + JSON.stringify({ host: report.hostEnd, joiner: report.joinerEnd }));
 process.exit(failed ? 1 : 0);
