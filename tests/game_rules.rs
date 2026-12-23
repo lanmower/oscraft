@@ -69,6 +69,7 @@ fn duel(pack: &str, hero: &str, foe: &str) -> (MobaEngine, usize, usize) {
     let (x, y) = open_ground(&engine);
     engine.world.set_position(mine, x, y);
     engine.world.set_position(theirs, x + TILE, y);
+    tick(&mut engine, &[Order::new(0, mine as u32, ORDER_MOVE, x, y), Order::new(rival, theirs as u32, ORDER_MOVE, x + TILE, y)]);
     wait(&mut engine, 2);
     (engine, mine, theirs)
 }
@@ -78,13 +79,8 @@ fn attack(unit: usize, target: usize) -> Order {
 }
 
 fn strike_down(engine: &mut MobaEngine, hero: usize, victim: usize) -> bool {
-    let (x, y) = open_ground(engine);
     (0..20 * SECOND).any(|now| {
-        if now % SECOND == 0 {
-            engine.world.set_position(hero, x, y);
-            engine.world.set_position(victim, x + TILE, y);
-        }
-        let orders = if now % SECOND == 1 { vec![attack(hero, victim)] } else { Vec::new() };
+        let orders = if now % (4 * SECOND) == 0 { vec![attack(hero, victim)] } else { Vec::new() };
         tick(engine, &orders);
         engine.world.alive[victim] == 0
     })
@@ -118,7 +114,13 @@ fn the_fall_of_an_ancient_wins(pack: &str) {
         let ancients: Vec<usize> = owned.into_iter().filter(|&unit| game(&mut engine).filter_bits(unit) & ANCIENT_FILTER != 0).collect();
         assert_eq!(ancients.len(), 1, "{pack}: side {loser} has one ancient");
         engine.world.remove_unit(ancients[0]);
-        assert_eq!(winner(&mut engine), Some(1 - loser), "{pack}: side {loser} lost its ancient");
+        let after_the_ancient = winner(&mut engine);
+        let buildings: Vec<usize> = (0..engine.world.n).filter(|&unit| engine.world.alive[unit] != 0 && engine.is_structure(unit as u32) && engine.world.owner(unit) != NEUTRAL && engine.team_of(engine.world.owner(unit)) == loser).collect();
+        for &unit in &buildings {
+            engine.world.remove_unit(unit);
+        }
+        let after_every_building = winner(&mut engine);
+        assert_eq!(after_the_ancient, Some(1 - loser), "{pack}: side {loser} lost its ancient; once its other {} buildings went too, the winner was {after_every_building:?}", buildings.len());
     }
 }
 
