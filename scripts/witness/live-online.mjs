@@ -89,8 +89,14 @@ try {
   check("both pages play " + pack, report.host.game === pack && report.joiner.game === pack);
   check("the joiner verified " + report.joiner.checked + " host hashes with no mismatch", report.joiner.checked >= wantedHashes && report.joiner.mismatches === 0);
   check("no order was refused", report.host.refused === 0 && report.joiner.refused === 0);
+  const keys = () => joiner.page.evaluate(() => ({ slot: Object.values(sessionStorage).join(","), keys: Object.fromEntries(Object.keys(localStorage).filter((name) => name.endsWith("zn_pk")).map((name) => [name.split(":").at(-2), localStorage.getItem(name).slice(0, 8)])) })).catch((error) => String(error));
+  report.keysBefore = await keys();
+  report.peerBefore = (await read(host)).peers;
   await joiner.page.reload({ waitUntil: "commit", timeout: 180000 });
   const back = await waitFor(joiner, "the joiner back in the match after a reload", () => document.body?.dataset.appState === "Match" && Number(document.body.dataset.hashChecked || 0) > 20, null, 300000).then(() => true, (error) => { console.log(error.message); return false; });
+  const seated = back && await waitFor(joiner, "the reloaded joiner's own seat", () => document.body.dataset.localSeat === "1", null, 240000).then(() => true, (error) => { console.log(error.message); return false; });
+  report.keysAfter = await keys();
+  console.log("KEYS " + JSON.stringify([report.keysBefore, report.keysAfter]));
   const again = await read(joiner).catch((error) => ({ error: String(error) }));
   report.rejoined = again;
   if (!back) {
@@ -100,7 +106,8 @@ try {
     report.fresh = await read(fresh).catch((error) => ({ error: String(error) }));
     console.log("FRESH_PAGE peer " + arrived + " " + JSON.stringify(report.fresh).slice(0, 900));
   }
-  check("a reloaded joiner comes back to its seat and its hashes still match", back && again.mismatches === 0 && again.seat === "1");
+  check("a reloaded joiner follows the match again with no hash mismatch", back && again.mismatches === 0);
+  check("a reloaded joiner has its own seat again, not seat " + again.seat, seated);
 } catch (error) {
   check(String(error.message).split("\n")[0], false);
 } finally {

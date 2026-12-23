@@ -94,8 +94,8 @@ fn the_fall_of_an_ancient_wins(pack: &str) {
         assert!(engine.seat_hero(0, "sven") || engine.seat_hero(0, "lina") || pack == "bota");
         wait(&mut engine, 32);
         assert_eq!(winner(&mut engine), None, "{pack}: nobody has won yet");
-        let count = engine.world.n;
-        let ancients: Vec<usize> = (0..count).filter(|&unit| engine.world.alive[unit] != 0 && engine.world.owner(unit) != NEUTRAL && engine.team_of(engine.world.owner(unit)) == loser).filter(|&unit| game(&mut engine).filter_bits(unit) & ANCIENT_FILTER != 0).collect();
+        let owned: Vec<usize> = (0..engine.world.n).filter(|&unit| engine.world.alive[unit] != 0 && engine.world.owner(unit) != NEUTRAL && engine.team_of(engine.world.owner(unit)) == loser).collect();
+        let ancients: Vec<usize> = owned.into_iter().filter(|&unit| game(&mut engine).filter_bits(unit) & ANCIENT_FILTER != 0).collect();
         assert_eq!(ancients.len(), 1, "{pack}: side {loser} has one ancient");
         engine.world.remove_unit(ancients[0]);
         assert_eq!(winner(&mut engine), Some(1 - loser), "{pack}: side {loser} lost its ancient");
