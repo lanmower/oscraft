@@ -18,7 +18,7 @@ platemail	I04Q	Plate Mail	exact_name	applied	1400	KEEP	{"armor":1000}			Leragas 
 quelling_blade	I0HR	Quelling Blade	exact_name	applied	225	KEEP	{"creep_damage_pct":32}	Melee form: 32 percent bonus damage to non-hero, non-structure units (M5V j:92481-92483, UWR j:92216-92245; Roshan and the other massive units are excluded (M5V j:92481-92483)), Tree Chop (A1FD output/g688-lni/ability.ini:60210)	64	Weapons Dealer		output/g688-lni/item.ini:16203-16228; output/g688-map/war3map.j:92216-92253	ability("item_quelling_blade", 64, 0, "point", []) ;; ability_ext("item_quelling_blade", cast_range=6469)				
 faerie_fire	I0U9	Faerie Fire	exact_name	applied	75	KEEP	{"damage":2}	stats unchanged: tooltip has a clause no stat column takes	80	Black Market		output/g688-lni/item.ini:27036			
 infused_raindrop			none	not_in_688g	225	KEEP	KEEP								
-wind_lace	I0VT	Wind Lace	exact_name	applied	250	KEEP	{}	stats unchanged: tooltip has a clause no stat column takes		Furbolg's hut|Trophy Dealer		output/g688-lni/item.ini:27915			
+wind_lace	I0VT	Wind Lace	exact_name	applied	250	KEEP	{"move_speed":20}	+20 movement speed; it does not stack with itself (bevy's item code, no stat column takes it)		Furbolg's hut|Trophy Dealer		output/g688-lni/item.ini:27915			
 ring_of_protection	I04U	Ring of Protection	exact_name	applied	175	KEEP	{"armor":200}			Weapons Dealer		output/g688-lni/item.ini:4835			
 hyperstone	I04F	Hyperstone	exact_name	applied	2000	KEEP	{"attack_speed":55}			Leragas The Vile		output/g688-lni/item.ini:4454			
 moon_shard	I0SJ	Moon Shard	exact_name	applied	4000	hyperstone,hyperstone	{"attack_speed":120,"night_vision":6250}	kept night_vision=6250: 6.88g text silent or not fully parsed				output/g688-lni/item.ini:25340			

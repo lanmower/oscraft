@@ -93,6 +93,7 @@ No comments in source: durable facts live here, names carry intent.
 ## Items and economy
 
 - Bonuses are never stored: `change_items` applies the `item_totals` difference; `best_only` stats take the largest, the rest add.
+- Wind Lace, boots and Yasha do not stack with themselves: that rule is bevy's item code, and `items.osd` holds only the numbers.
 - A recipe component must be declared before its item and cost no more.
 - `tuning.osd` keys must all be present and in range or the map is refused; the duel-routes curve is unchecked. The engine holds one rank per ability slot, per-player research bits, and xp with no levels.
 - Attributed units: `attr_rules.txt` `key=value`; every engine key present or refused.
