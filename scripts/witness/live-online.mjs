@@ -106,6 +106,7 @@ try {
   for (const peer of [host, joiner]) await waitFor(peer, "the match", () => document.body.dataset.appState === "Match");
   for (const peer of [host, joiner]) await waitFor(peer, "a living hero", () => /(?:^|;)hero=\d+/.test(document.body.dataset.status || ""));
   if (pack === "moba") {
+    await waitFor(host, "the hero panel", () => window.__hud?.hero);
     const hero = await host.page.evaluate(() => ({ name: window.__hud.hero.name, life: window.__hud.hero.hpMax }));
     check("Morphling starts with " + MORPHLING_LIFE + " life: " + JSON.stringify(hero), hero.name === "Morphling" && hero.life === MORPHLING_LIFE);
   }
@@ -184,6 +185,7 @@ try {
     await shoot(joiner, "end-joiner");
     report.joinerOutcome = await outcome(joiner);
     check("the player who came back late sees the defeat: " + JSON.stringify(report.joinerOutcome), report.joinerOutcome.won === false);
+    check("the player who came back late has the tabs of the result window", await joiner.page.evaluate(() => window.__hud.buttons.some((button) => button.act === "Post(Scoreboard)")));
   }
 } catch (error) {
   check(String(error.message).split("\n")[0], false);
