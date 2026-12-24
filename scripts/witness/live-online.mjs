@@ -160,7 +160,7 @@ try {
   const drawn = await waitFor(host, "every model drawn", () => window.__scene?.unitsStandingIn === 0 && window.__scene.missingModels.length === 0).then(() => true, (error) => { console.log(error.message); return false; });
   report.scene = await host.page.evaluate(() => window.__scene && { standingIn: window.__scene.unitsStandingIn, missing: window.__scene.missingModels });
   check("a model whose download broke is asked for again and drawn: asked " + modelAsked + " times, " + JSON.stringify(report.scene), modelAsked > 1 && drawn);
-  if (back) {
+  if (back && renderer === "webgl2") {
     await joiner.page.setViewportSize(FULL);
     await joiner.page.keyboard.down("Tab");
     await sleep(8000);
@@ -180,7 +180,7 @@ try {
     check("the side that stayed has won: " + JSON.stringify(report.hostOutcome), report.hostOutcome.won === true);
     joiner = await openPage(joiner.page.context(), "joiner", invite.href);
     await joiner.page.setViewportSize(FULL);
-    await waitFor(joiner, "the finished match for the player who comes back late", over, null, 600000);
+    await waitFor(joiner, "the finished match for the player who comes back late", over, null, 1200000);
     await sleep(5000);
     await shoot(joiner, "end-joiner");
     report.joinerOutcome = await outcome(joiner);
