@@ -58,7 +58,8 @@ const heroAt = (state) => (/(?:^|;)pos=(-?\d+),(-?\d+)/.exec(state.status) || []
 const units = (peer) => peer.page.evaluate(() => Object.fromEntries((document.body.dataset.allUnits || "").split(";").filter(Boolean).map((row) => { const [id, x, y] = row.split(":"); return [id, [Number(x) / 65536, Number(y) / 65536]]; })));
 
 const relay = spawn(process.execPath, [path.resolve(bevyDir, "scripts/nostr-relay.cjs"), String(relayPort)], { stdio: "inherit" });
-const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH || undefined, args: ["--no-sandbox", "--force-webrtc-ip-handling-policy=default_public_and_private_interfaces", "--allow-loopback-in-peer-connection", "--disable-features=WebRtcHideLocalIpsWithMdns,LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests", ...SOFTWARE_ARGS] });
+const launch = () => chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH || undefined, args: ["--no-sandbox", "--force-webrtc-ip-handling-policy=default_public_and_private_interfaces", "--allow-loopback-in-peer-connection", "--disable-features=WebRtcHideLocalIpsWithMdns,LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests", ...SOFTWARE_ARGS] });
+const [hostBrowser, joinerBrowser] = await Promise.all([launch(), launch()]);
 const report = { siteUrl, pack, renderer };
 let host;
 let joiner;
@@ -66,12 +67,12 @@ try {
   await sleep(1500);
   const address = new URL(siteUrl);
   for (const [name, value] of Object.entries({ role: "host", relay: "ws://127.0.0.1:" + relayPort, room, game: pack, renderer })) address.searchParams.set(name, value);
-  host = await page(browser, "host", address.href);
+  host = await page(hostBrowser, "host", address.href);
   await waitFor(host, "the lobby", () => document.body?.dataset.appState === "Lobby");
   const invite = new URL(await host.page.evaluate(() => window.__game.invite));
   check("the site root sends an online address to the online page: " + invite.pathname, invite.pathname.endsWith("/game/net.html"));
   invite.searchParams.set("renderer", renderer);
-  joiner = await page(browser, "joiner", invite.href);
+  joiner = await page(joinerBrowser, "joiner", invite.href);
   await waitFor(joiner, "the lobby and a peer", () => document.body?.dataset.appState === "Lobby" && window.__game?.peers > 0);
   await waitFor(host, "a peer", () => window.__game?.peers > 0);
   report.lobbyActs = (await read(joiner)).acts;
@@ -112,15 +113,17 @@ try {
   const keys = () => joiner.page.evaluate(() => ({ slot: Object.values(sessionStorage).join(","), keys: Object.fromEntries(Object.keys(localStorage).filter((name) => name.endsWith("zn_pk")).map((name) => [name.split(":").at(-2), localStorage.getItem(name).slice(0, 8)])) })).catch((error) => String(error));
   report.keysBefore = await keys();
   report.peerBefore = (await read(host)).peers;
+  const reloadedAt = Date.now();
   await joiner.page.reload({ waitUntil: "commit", timeout: 180000 });
   const back = await waitFor(joiner, "the joiner back in the match after a reload", () => document.body?.dataset.appState === "Match" && Number(document.body.dataset.hashChecked || 0) > 20, null, 300000).then(() => true, (error) => { console.log(error.message); return false; });
+  console.log("BACK " + back + " after " + Math.round((Date.now() - reloadedAt) / 1000) + " s");
   const seated = back && await waitFor(joiner, "the reloaded joiner's own seat", () => document.body.dataset.localSeat === "1", null, 240000).then(() => true, (error) => { console.log(error.message); return false; });
   report.keysAfter = await keys();
   console.log("KEYS " + JSON.stringify([report.keysBefore, report.keysAfter]));
   const again = await read(joiner).catch((error) => ({ error: String(error) }));
   report.rejoined = again;
   if (!back) {
-    const fresh = await page(browser, "fresh page", invite.href);
+    const fresh = await page(joinerBrowser, "fresh page", invite.href);
     const arrived = await waitFor(fresh, "a peer", () => window.__game?.peers > 0, null, 120000).then(() => true, () => false);
     await sleep(30000);
     report.fresh = await read(fresh).catch((error) => ({ error: String(error) }));
@@ -137,7 +140,7 @@ try {
     report[peer.label + "Errors"] = peer.errors;
     check("no page error or failed request on the " + peer.label + (peer.errors.length ? ": " + peer.errors.slice(0, 3).join(" | ") : ""), peer.errors.length === 0);
   }
-  await browser.close();
+  await Promise.all([hostBrowser, joinerBrowser].map((browser) => browser.close()));
   relay.kill();
 }
 report.results = results;
