@@ -22,8 +22,24 @@ const results = [];
 const check = (name, ok) => { results.push({ name, ok: Boolean(ok) }); console.log((ok ? "PASS " : "FAIL ") + name); };
 fs.mkdirSync(outDir, { recursive: true });
 
-const page = async (browser, label, url) => {
-  const context = await browser.newContext({ viewport: { width: 640, height: 360 }, permissions: ["clipboard-read", "clipboard-write"] });
+const SMALL = { width: 640, height: 360 };
+const FULL = { width: 1280, height: 720 };
+const BROKEN_MODEL = "melee-creep-skinned";
+const MORPHLING_PICK = "PickHero(3)";
+const MORPHLING_LIFE = 150 + 19 * 21;
+const openPage = async (context, label, url) => {
+  const opened = await context.newPage();
+  const errors = [];
+  const planetRequests = [];
+  opened.on("request", (request) => { if (leftOut.some((rel) => new URL(request.url()).pathname.endsWith("/" + rel))) planetRequests.push(request.url()); });
+  opened.on("pageerror", (error) => { if (!/Using exceptions for control flow/.test(String(error))) errors.push(String(error).slice(0, 300)); });
+  opened.on("response", (answer) => { if (answer.status() >= 400) errors.push(answer.status() + " " + answer.url()); });
+  await opened.goto(url, { waitUntil: "commit", timeout: 60000 });
+  return { label, page: opened, errors, planetRequests };
+};
+const page = async (browser, label, url, prepare = async () => {}) => {
+  const context = await browser.newContext({ viewport: SMALL, permissions: ["clipboard-read", "clipboard-write"] });
+  await prepare(context);
   await context.addInitScript(() => {
     window.__watchHud = true;
     window.__signalling = [];
@@ -38,14 +54,7 @@ const page = async (browser, label, url) => {
       };
     }
   });
-  const opened = await context.newPage();
-  const errors = [];
-  const planetRequests = [];
-  opened.on("request", (request) => { if (leftOut.some((rel) => new URL(request.url()).pathname.endsWith("/" + rel))) planetRequests.push(request.url()); });
-  opened.on("pageerror", (error) => { if (!/Using exceptions for control flow/.test(String(error))) errors.push(String(error).slice(0, 300)); });
-  opened.on("response", (answer) => { if (answer.status() >= 400) errors.push(answer.status() + " " + answer.url()); });
-  await opened.goto(url, { waitUntil: "commit", timeout: 60000 });
-  return { label, page: opened, errors, planetRequests };
+  return openPage(context, label, url);
 };
 const waitFor = (peer, what, test, arg, ms = 240000) => peer.page.waitForFunction(test, arg, { timeout: ms, polling: 250 }).catch(() => { throw new Error(peer.label + ": " + what + " did not happen within " + ms / 1000 + " s"); });
 const act = (peer, kind, arg = 0) => peer.page.evaluate(([k, a]) => window.__game.lobbyAction(k, a), [kind, arg]);
@@ -54,6 +63,11 @@ const read = (peer) => peer.page.evaluate(() => {
   const hud = window.__hud || {};
   return { game: d.game, renderer: d.renderer, state: d.appState, tick: Number(d.tick || 0), seats: d.lobbySeats, seat: d.localSeat, checked: Number(d.hashChecked || 0), mismatches: Number(d.hashMismatches || 0), refused: Number(d.ordersRefused || 0), netError: d.netError || "", lobbyError: d.lobbyError || "", status: d.status || "", gold: hud.gold, hero: hud.hero && { name: hud.hero.name, unit: hud.hero.unit, level: hud.hero.level }, errors: (window.__game && window.__game.errors) || [], peers: window.__game?.peers, events: (window.__game?.events || []).slice(-8), signalling: window.__signalling, notices: hud.notices, acts: (hud.buttons || []).map((button) => button.act) };
 });
+const shoot = (peer, name) => peer.page.screenshot({ path: path.join(outDir, name + ".png"), timeout: 120000 }).catch((error) => console.log("no picture " + name + ": " + error.message.split("\n")[0]));
+const press = async (peer, name) => {
+  const wanted = await peer.page.waitForFunction((act) => window.__hud?.buttons?.find((button) => button.act === act && button.shown)?.shown, name, { timeout: 120000, polling: 250 }).then((found) => found.jsonValue());
+  await peer.page.mouse.click(wanted[0] + wanted[2] / 2, wanted[1] + wanted[3] / 2, { delay: 400 });
+};
 const heroAt = (state) => (/(?:^|;)pos=(-?\d+),(-?\d+)/.exec(state.status) || []).slice(1).map((v) => Number(v) / 65536);
 const units = (peer) => peer.page.evaluate(() => Object.fromEntries((document.body.dataset.allUnits || "").split(";").filter(Boolean).map((row) => { const [id, x, y] = row.split(":"); return [id, [Number(x) / 65536, Number(y) / 65536]]; })));
 
@@ -67,7 +81,8 @@ try {
   await sleep(1500);
   const address = new URL(siteUrl);
   for (const [name, value] of Object.entries({ role: "host", relay: "ws://127.0.0.1:" + relayPort, room, game: pack, renderer })) address.searchParams.set(name, value);
-  host = await page(hostBrowser, "host", address.href);
+  let modelAsked = 0;
+  host = await page(hostBrowser, "host", address.href, (context) => context.route(new RegExp(BROKEN_MODEL), (route) => { modelAsked += 1; return modelAsked === 1 ? route.abort() : route.continue(); }));
   await waitFor(host, "the lobby", () => document.body?.dataset.appState === "Lobby");
   const invite = new URL(await host.page.evaluate(() => window.__game.invite));
   check("the site root sends an online address to the online page: " + invite.pathname, invite.pathname.endsWith("/game/net.html"));
@@ -79,11 +94,21 @@ try {
   check("the joiner's lobby has a control to take a seat: " + report.lobbyActs.join(" "), report.lobbyActs.some((name) => /claim|seat/i.test(name)));
   await act(joiner, 0, 1);
   for (const peer of [host, joiner]) await waitFor(peer, "the joiner in seat 1", () => (document.body.dataset.lobbySeats || "")[1] === "H");
+  if (pack === "moba") {
+    await host.page.setViewportSize(FULL);
+    await press(host, MORPHLING_PICK);
+    await shoot(host, "lobby");
+    await host.page.setViewportSize(SMALL);
+  }
   await act(joiner, 2);
   await waitFor(host, "bots in the other seats", () => (document.body.dataset.lobbySeats || "0").indexOf("0") === -1);
   await act(host, 4);
   for (const peer of [host, joiner]) await waitFor(peer, "the match", () => document.body.dataset.appState === "Match");
   for (const peer of [host, joiner]) await waitFor(peer, "a living hero", () => /(?:^|;)hero=\d+/.test(document.body.dataset.status || ""));
+  if (pack === "moba") {
+    const hero = await host.page.evaluate(() => ({ name: window.__hud.hero.name, life: window.__hud.hero.hpMax }));
+    check("Morphling starts with " + MORPHLING_LIFE + " life: " + JSON.stringify(hero), hero.name === "Morphling" && hero.life === MORPHLING_LIFE);
+  }
   for (const peer of [host, joiner]) {
     const other = peer === host ? joiner : host;
     const before = await read(peer);
@@ -131,6 +156,35 @@ try {
   }
   check("a reloaded joiner follows the match again with no hash mismatch", back && again.mismatches === 0);
   check("a reloaded joiner has its own seat 1 again (the page shows seat " + again.seat + ")", seated);
+  const drawn = await waitFor(host, "every model drawn", () => window.__scene?.unitsStandingIn === 0 && window.__scene.missingModels.length === 0).then(() => true, (error) => { console.log(error.message); return false; });
+  report.scene = await host.page.evaluate(() => window.__scene && { standingIn: window.__scene.unitsStandingIn, missing: window.__scene.missingModels });
+  check("a model whose download broke is asked for again and drawn: asked " + modelAsked + " times, " + JSON.stringify(report.scene), modelAsked > 1 && drawn);
+  if (back) {
+    await joiner.page.setViewportSize(FULL);
+    await joiner.page.keyboard.down("Tab");
+    await sleep(8000);
+    await shoot(joiner, "scoreboard");
+    await joiner.page.keyboard.up("Tab");
+    await joiner.page.close();
+    await host.page.setViewportSize(FULL);
+    const outcome = (peer) => peer.page.evaluate(() => ({ state: document.body.dataset.appState, winner: window.__hud?.winner, won: window.__hud?.outcome }));
+    const over = () => document.body.dataset.appState === "Over" && window.__hud?.winner != null;
+    await waitFor(host, "the end of a match one side has left", over, null, 1200000);
+    await sleep(5000);
+    await shoot(host, "end-host-overview");
+    await press(host, "Post(Scoreboard)");
+    await sleep(5000);
+    await shoot(host, "end-host-scoreboard");
+    report.hostOutcome = await outcome(host);
+    check("the side that stayed has won: " + JSON.stringify(report.hostOutcome), report.hostOutcome.won === true);
+    joiner = await openPage(joiner.page.context(), "joiner", invite.href);
+    await joiner.page.setViewportSize(FULL);
+    await waitFor(joiner, "the finished match for the player who comes back late", over, null, 600000);
+    await sleep(5000);
+    await shoot(joiner, "end-joiner");
+    report.joinerOutcome = await outcome(joiner);
+    check("the player who came back late sees the defeat: " + JSON.stringify(report.joinerOutcome), report.joinerOutcome.won === false);
+  }
 } catch (error) {
   check(String(error.message).split("\n")[0], false);
 } finally {
