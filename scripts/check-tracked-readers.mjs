@@ -6,7 +6,7 @@ const tracked = new Set(trackedBlobs().keys());
 const readers = new Map();
 const name = (file, reader) => { if (tracked.has(file) && !readers.has(file)) { readers.set(file, reader); return true; } return false; };
 
-const BOOKKEEPING = ["work/", "closes/", "247420/", ".gm/prd/"];
+const BOOKKEEPING = ["assets-wanted.md", "work/", "closes/", "247420/", ".gm/prd/"];
 const FIXED = {
   ".github/workflows/ci.yml": "GitHub Actions",
   ".github/workflows/game-tests.yml": "GitHub Actions",
