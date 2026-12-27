@@ -1,0 +1,1 @@
+new-structures-render-rotated-ninety-degrees resolved oscraft 1e1a44c1: served node turn +90 about X for 12 models (isUpright true on live files), photographed upright on the live site from both teams (WebGPU, game-preview@8355fdfa1f0d). ancient-of-lore and spirit-tower are flat meshes, tracked in their own row 2026-12-27T21:57:33.927Z
