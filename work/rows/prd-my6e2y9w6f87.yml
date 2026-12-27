@@ -1,0 +1,6 @@
+id: "prd-my6e2y9w6f87"
+kind: "prd"
+title: "ancient-of-lore and spirit-tower structure meshes are flat plates"
+body: "hy3d output/structures/{ancient_of_lore,spirit_tower}/raw.glb have a depth under a tenth of their height (0.06 of 1.28, 0.14 of 1.34), so no node turn makes them buildings. They need new meshes generated in hy3d, then added to UPRIGHT_MODELS in scripts/lib/upright-models.mjs."
+status: "open"
+createdAt: "2026-12-27T21:57:38.948Z"
