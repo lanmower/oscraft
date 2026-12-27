@@ -17,6 +17,7 @@ const CHECKS = [
   ["scenarios/moba/tools/gen-abilities-688g-missing.mjs", "--check"],
   ["scenarios/moba/tools/gen-lane-routes-688g.mjs", "--check"],
   ["scenarios/moba/tools/gen-tower-bodies.mjs", "--check"],
+  ["scenarios/moba/tools/apply-building-facing-688g.mjs", "--check"],
   ["scripts/check-tracked-readers.mjs"],
 ];
 

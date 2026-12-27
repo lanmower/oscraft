@@ -1,0 +1,76 @@
+kind	player	x	y	facing	code688g	name688g	source
+ancient_of_lore	0	70000	250000	270			no building at this spot in the 6.88g script: engine default
+ancient_of_wonders	0	66000	245000	270			no building at this spot in the 6.88g script: engine default
+ancient_protector	0	88000	262000	270			no building at this spot in the 6.88g script: engine default
+barracks_melee	0	68000	233000	90	eaom	Ancient of War	war3map.j:101110
+barracks_melee	0	94000	246000	45	eaom	Ancient of War	war3map.j:101111
+barracks_melee	0	100000	273000	0	eaom	Ancient of War	war3map.j:101112
+barracks_ranged	0	59000	233000	90	eaoe	Ancient of Lore	war3map.j:101113
+barracks_ranged	0	87000	241000	45	eaoe	Ancient of Lore	war3map.j:101114
+barracks_ranged	0	100000	265000	0	eaoe	Ancient of Lore	war3map.j:101115
+base_outbuilding_moon_well	0	79500	224500	270	emow	Moon Well	war3map.j:101118
+base_outbuilding_moon_well	0	83500	234500	270	emow	Moon Well	war3map.j:101119
+base_outbuilding_moon_well	0	77500	236500	270	emow	Moon Well	war3map.j:101125
+base_outbuilding_moon_well	0	59500	242500	270	emow	Moon Well	war3map.j:101117
+base_outbuilding_moon_well	0	101500	246500	270	emow	Moon Well	war3map.j:101120
+base_outbuilding_moon_well	0	71500	248500	270	emow	Moon Well	war3map.j:101116
+base_outbuilding_moon_well	0	83500	249500	270	emow	Moon Well	war3map.j:101121
+base_outbuilding_moon_well	0	92500	254500	270	emow	Moon Well	war3map.j:101126
+base_outbuilding_moon_well	0	103500	254500	270	emow	Moon Well	war3map.j:101123
+base_outbuilding_moon_well	0	86500	260500	270	emow	Moon Well	war3map.j:101122
+base_outbuilding_moon_well	0	92500	273500	270	emow	Moon Well	war3map.j:101124
+base_outbuilding_ziggurat	0	68000	243000	90	eaow	Ancient of Wind	war3map.j:101127
+base_outbuilding_ziggurat	0	63000	252000	270	edob	Hunter's Hall	war3map.j:101129
+base_outbuilding_ziggurat	0	92000	265000	0	eaow	Ancient of Wind	war3map.j:101128
+base_outbuilding_ziggurat	0	81000	270000	270	edob	Hunter's Hall	war3map.j:101130
+base_sentinel_tree	0	76000	257000	270	etol	The World Tree	war3map.j:101098
+fountain	0	51000	275000	270	nfoh	Well of Life	war3map.j:101084
+spirit_tower	0	60000	236000	270			no building at this spot in the 6.88g script: engine default
+tower	0	67500	138500	90	e00R	Ancient Protector - level 1	war3map.j:101099
+tower	0	139500	191500	45	e00R	Ancient Protector - level 1	war3map.j:101100
+tower	0	240500	268500	45	e00R	Ancient Protector - level 1	war3map.j:101101
+tower_t2	0	67500	181500	90	e011	Ancient Protector - level 2	war3map.j:101102
+tower_t2	0	108500	214500	45	e011	Ancient Protector - level 2	war3map.j:101103
+tower_t2	0	153500	267500	0	e011	Ancient Protector - level 2	war3map.j:101104
+tower_t3	0	63500	229500	90	e00S	Ancient Protector - level 3	war3map.j:101105
+tower_t3	0	93500	240500	45	e00S	Ancient Protector - level 3	war3map.j:101106
+tower_t3	0	104500	269500	0	e00S	Ancient Protector - level 3	war3map.j:101107
+tower_t4	0	76500	251500	45	e019	Ancient Protector - level 4	war3map.j:101108
+tower_t4	0	81500	257500	45	e019	Ancient Protector - level 4	war3map.j:101109
+ancient_of_war	1	240000	90000	270			no building at this spot in the 6.88g script: engine default
+barracks_melee_scourge	1	216000	77000	270	usep	Crypt	war3map.j:101287
+barracks_melee_scourge	1	231000	107000	270	usep	Crypt	war3map.j:101288
+barracks_melee_scourge	1	267000	118000	270	usep	Crypt	war3map.j:101289
+barracks_ranged_scourge	1	216000	68000	270	utod	Temple of the Damned	war3map.j:101290
+barracks_ranged_scourge	1	224000	102000	270	utod	Temple of the Damned	war3map.j:101291
+barracks_ranged_scourge	1	258000	117000	270	utod	Temple of the Damned	war3map.j:101292
+base_outbuilding_moon_well	1	227500	65500	270	uzig	Ziggurat	war3map.j:101296
+base_outbuilding_moon_well	1	226500	80500	270	uzig	Ziggurat	war3map.j:101297
+base_outbuilding_moon_well	1	217500	87500	270	uzig	Ziggurat	war3map.j:101295
+base_outbuilding_moon_well	1	204500	89500	270	uzig	Ziggurat	war3map.j:101293
+base_outbuilding_moon_well	1	231500	96500	270	uzig	Ziggurat	war3map.j:101298
+base_outbuilding_moon_well	1	212500	99500	270	uzig	Ziggurat	war3map.j:101294
+base_outbuilding_moon_well	1	252500	100500	270	uzig	Ziggurat	war3map.j:101299
+base_outbuilding_moon_well	1	270500	101500	270	uzig	Ziggurat	war3map.j:101302
+base_outbuilding_moon_well	1	241500	104500	270	uzig	Ziggurat	war3map.j:101301
+base_outbuilding_moon_well	1	235500	118500	270	uzig	Ziggurat	war3map.j:101303
+base_outbuilding_moon_well	1	249500	124500	270	uzig	Ziggurat	war3map.j:101300
+base_outbuilding_ziggurat	1	241000	70000	270	ubon	Boneyard	war3map.j:101306
+base_outbuilding_ziggurat	1	225000	71000	270	usap	Sacrificial Pit	war3map.j:101304
+base_outbuilding_ziggurat	1	264000	91000	270	ubon	Boneyard	war3map.j:101307
+base_outbuilding_ziggurat	1	263000	107000	270	usap	Sacrificial Pit	war3map.j:101305
+base_scourge_throne	1	245000	86156	220	unpl	The Frozen Throne	war3map.j:101275
+fountain	1	269000	63500	270	ndfl	Defiled Fountain of Life	war3map.j:101261
+goblin_merchant	1	250000	100000	270			no building at this spot in the 6.88g script: engine default
+orc_voodoo_lounge	1	230000	80000	270			no building at this spot in the 6.88g script: engine default
+tower	1	89500	70500	270	u00M	Spirit Tower - level 1	war3map.j:101276
+tower	1	179500	164500	270	u00M	Spirit Tower - level 1	war3map.j:101277
+tower	1	257500	195500	270	u00M	Spirit Tower - level 1	war3map.j:101278
+tower_t2	1	162500	70500	270	u00D	Spirit Tower - level 2	war3map.j:101279
+tower_t2	1	202500	134500	270	u00D	Spirit Tower - level 2	war3map.j:101280
+tower_t2	1	261000	165500	270	u00D	Spirit Tower - level 2	war3map.j:101281
+tower_t3	1	209500	72500	270	u00N	Spirit Tower - level 3	war3map.j:101282
+tower_t3	1	224500	108500	270	u00N	Spirit Tower - level 3	war3map.j:101283
+tower_t3	1	262500	123500	270	u00N	Spirit Tower - level 3	war3map.j:101284
+tower_t4	1	238500	87500	270	u00T	Spirit Tower - level 4	war3map.j:101285
+tower_t4	1	243500	92500	270	u00T	Spirit Tower - level 4	war3map.j:101286
