@@ -6,6 +6,9 @@ on:
       jobs:
         description: which of rules, match and online to run
         default: rules match online
+      bevy_ref:
+        description: bevy commit for the rules job instead of the released one
+        default: ""
   push:
     branches:
       - ci/game-tests
@@ -26,7 +29,8 @@ jobs:
       - id: release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: echo "sha=$(gh api repos/AnEntrypoint/bevy/releases/tags/game-preview --jq .target_commitish)" >> "$GITHUB_OUTPUT"
+          REF: ${{ inputs.bevy_ref }}
+        run: echo "sha=${REF:-$(gh api repos/AnEntrypoint/bevy/releases/tags/game-preview --jq .target_commitish)}" >> "$GITHUB_OUTPUT"
 
   rules:
     name: rules and whole bot matches on oscraft's packs
