@@ -38,6 +38,8 @@ jobs:
     if: contains(inputs.jobs || 'rules match online', 'rules')
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    env:
+      RUSTFLAGS: ""
     steps:
       - uses: actions/checkout@v4
         with:
