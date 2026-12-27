@@ -1,6 +1,8 @@
+import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { UPRIGHT_MODELS, standUp } from "../lib/upright-models.mjs";
 
 const [bundleDir, siteDir] = process.argv.slice(2);
 if (!bundleDir || !siteDir) {
@@ -39,6 +41,13 @@ for (const rel of kept) {
   fs.copyFileSync(path.join(bundleDir, rel), to);
 }
 fs.writeFileSync(path.join(siteDir, planetSwitch.file), planetSwitch.off);
+for (const name of UPRIGHT_MODELS) {
+  const rel = "game/assets/rts/models/" + name + ".glb.zst";
+  if (!files[rel]) fail("the bundle lacks the structure model " + rel);
+  const to = path.join(siteDir, rel);
+  const stood = standUp(execFileSync("zstd", ["-d", "-q", "-c", to], { maxBuffer: 1 << 26 }));
+  execFileSync("zstd", ["-19", "-q", "-f", "-o", to], { input: stood });
+}
 const unresolved = [];
 for (const rel of kept) {
   if (!/\.(html|js|mjs)$/.test(rel) || rel.startsWith("vendor/xstate/")) continue;
@@ -51,4 +60,4 @@ for (const rel of kept) {
 }
 if (unresolved.length) fail("the site lacks files its pages load: " + unresolved.join(", "));
 fs.writeFileSync(path.join(siteDir, "version.json"), JSON.stringify({ game: "bevy", version: manifest.version, bundleSha256: crypto.createHash("sha256").update(manifestText).digest("hex"), fileCount: kept.length, leftOut: planetFiles }, null, 2) + "\n");
-console.log("assembled " + kept.length + " files at the root without " + planetFiles.length + " planet files, version " + manifest.version);
+console.log("assembled " + kept.length + " files at the root without " + planetFiles.length + " planet files, " + UPRIGHT_MODELS.length + " structure models stood upright, version " + manifest.version);

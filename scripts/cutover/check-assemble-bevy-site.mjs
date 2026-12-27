@@ -4,6 +4,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { isUpright } from "../lib/upright-models.mjs";
+import { writeModelFixtures } from "./model-fixture.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const assembler = path.join(here, "assemble-bevy-site.mjs");
@@ -18,7 +20,8 @@ const bundle = (name, mutate = () => {}) => {
   const files = { "index.html": "<!doctype html><title>bevy</title>", "pkg/game.js": "export const g = 1;", "pkg/game_bg.wasm": "wasm-bytes", "game/index.html": '<script type="module" src="./renderer.mjs"></script>', "game/renderer.mjs": "import { site } from './site.mjs'; import('./bevy-game-bare.js'); import('./planet-host.mjs');", "game/bevy-game-bare.js": "0;", "game/site.mjs": ON, "game/planet-host.mjs": "export {};", "game/planet-terrain.gz.bin": "ground" };
   fs.mkdirSync(path.join(dir, "game"));
   for (const [rel, text] of Object.entries(files)) fs.writeFileSync(path.join(dir, rel), text);
-  const manifest = { game: "bevy", version: "release-1", gameWitness: "PASS", planetSwitch: { file: "game/site.mjs", on: ON, off: OFF }, planetFiles: [...PLANET_FILES], files: Object.fromEntries(Object.entries(files).map(([rel, text]) => [rel, sha(text)])) };
+  const models = writeModelFixtures(dir);
+  const manifest = { game: "bevy", version: "release-1", gameWitness: "PASS", planetSwitch: { file: "game/site.mjs", on: ON, off: OFF }, planetFiles: [...PLANET_FILES], files: Object.fromEntries([...Object.entries(files), ...models].map(([rel, text]) => [rel, sha(text)])) };
   mutate(manifest, dir);
   fs.writeFileSync(path.join(dir, "manifest.json"), JSON.stringify(manifest));
   return dir;
@@ -41,7 +44,7 @@ const outside = 'import { n } from "../shell/net.mjs";';
 const unresolved = run(bundle("unresolved", (m, d) => { fs.writeFileSync(path.join(d, "net.js"), outside); m.files["net.js"] = sha(outside); }), path.join(tmp, "site-u"));
 results.push(["a page that loads a file outside the site refused", unresolved.rc === 1 && /net\.js -> \.\.\/shell\/net\.mjs/.test(unresolved.out)]);
 const planetSite = path.join(tmp, "site-good");
-results.push(["planet files are left out of the site", good.rc === 0 && fs.readdirSync(path.join(planetSite, "game")).sort().join() === "bevy-game-bare.js,index.html,renderer.mjs,site.mjs"]);
+results.push(["planet files are left out of the site", good.rc === 0 && fs.readdirSync(path.join(planetSite, "game")).sort().join() === "assets,bevy-game-bare.js,index.html,renderer.mjs,site.mjs"]);
 results.push(["the site's switch refuses the planet", good.rc === 0 && fs.readFileSync(path.join(planetSite, "game", "site.mjs"), "utf8") === OFF]);
 results.push(["version.json names what was left out", good.rc === 0 && JSON.parse(fs.readFileSync(path.join(planetSite, "version.json"), "utf8")).leftOut.join() === PLANET_FILES.join()]);
 const unswitched = run(bundle("unswitched", (m) => { delete m.planetSwitch; }), path.join(tmp, "site-n"));
@@ -50,6 +53,10 @@ const unlisted = run(bundle("unlisted", (m) => { m.planetFiles.push("game/planet
 results.push(["a planet file the bundle lacks refused", unlisted.rc === 1 && /planet-new\.bin/.test(unlisted.out)]);
 const otherSwitch = run(bundle("other-switch", (m) => { m.planetSwitch.on = "export const site = {};"; }), path.join(tmp, "site-o"));
 results.push(["a switch that differs from its description refused", otherSwitch.rc === 1 && /not the switch/.test(otherSwitch.out)]);
+const stoodModel = "game/assets/rts/models/crypt-lowpoly.glb.zst";
+results.push(["structure models are stood upright", good.rc === 0 && isUpright(execFileSync("zstd", ["-d", "-q", "-c", path.join(planetSite, stoodModel)]))]);
+const noModel = run(bundle("no-model", (m) => { delete m.files[stoodModel]; }), path.join(tmp, "site-s"));
+results.push(["a bundle lacking a structure model refused", noModel.rc === 1 && /crypt-lowpoly/.test(noModel.out)]);
 for (const [name, pass] of results) console.log((pass ? "PASS " : "FAIL ") + name);
 fs.rmSync(tmp, { recursive: true, force: true });
 const failed = results.filter(([, p]) => !p).length;

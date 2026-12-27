@@ -5,6 +5,7 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { writeModelFixtures } from "./model-fixture.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const fetcher = path.join(here, "fetch-bevy-bundle.mjs");
@@ -26,6 +27,7 @@ fs.writeFileSync(path.join(bundleTree, "vendor", "lib.js"), "export const v = 1;
 const planetSwitch = { file: "game/site.mjs", on: "export const site = { planet: true };\n", off: "export const site = { planet: false };\n" };
 fs.writeFileSync(path.join(bundleTree, planetSwitch.file), planetSwitch.on);
 fs.writeFileSync(path.join(bundleTree, "game", "planet-host.mjs"), "export {};");
+writeModelFixtures(bundleTree);
 fs.writeFileSync(path.join(bundleTree, "manifest.json"), JSON.stringify({ planetSwitch, planetFiles: ["game/planet-host.mjs"] }));
 const archiveFor = (name, members) => {
   const tgz = path.join(serveDir, name + ".tar.gz");
