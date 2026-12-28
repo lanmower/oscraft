@@ -13,6 +13,10 @@ export const UPRIGHT_MODELS = [
   "ziggurat-lowpoly",
 ];
 
+export const REBUILT_MODELS = ["ancient-of-lore-lowpoly", "spirit-tower-lowpoly"];
+
+const FLAT_BELOW = 0.2;
+
 export const Z_UP_TO_Y_UP = [0.7071067811865476, 0, 0, 0.7071067811865476];
 
 const JSON_AT = 20;
@@ -27,6 +31,17 @@ const meshNodes = (json) => json.nodes.filter((node) => node.mesh !== undefined)
 
 export function isUpright(glb) {
   return meshNodes(readJson(glb).json).every((node) => Z_UP_TO_Y_UP.every((part, at) => Math.abs((node.rotation?.[at] ?? (at === 3 ? 1 : 0)) - part) < 1e-3));
+}
+
+export function isFlat(glb) {
+  const { json } = readJson(glb);
+  const extents = json.meshes.flatMap((mesh) => mesh.primitives).map((primitive) => json.accessors[primitive.attributes.POSITION]).map(({ min, max }) => max.map((value, axis) => value - min[axis]));
+  return extents.some((extent) => Math.min(...extent) < FLAT_BELOW * Math.max(...extent));
+}
+
+export function modelFault(name, glb) {
+  if (REBUILT_MODELS.includes(name)) return isFlat(glb) ? "flat mesh" : null;
+  return isUpright(glb) ? null : "not standing upright";
 }
 
 export function standUp(glb) {

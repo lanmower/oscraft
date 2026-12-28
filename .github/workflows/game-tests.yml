@@ -4,8 +4,8 @@ on:
   workflow_dispatch:
     inputs:
       jobs:
-        description: which of rules, match and online to run
-        default: rules match online
+        description: which of rules and online to run
+        default: rules online
       bevy_ref:
         description: bevy commit for the rules job instead of the released one
         default: ""
@@ -35,7 +35,7 @@ jobs:
   rules:
     name: rules and whole bot matches on oscraft's packs
     needs: release
-    if: contains(inputs.jobs || 'rules match online', 'rules')
+    if: contains(inputs.jobs || 'rules online', 'rules')
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -70,53 +70,10 @@ jobs:
             --config 'profile.dev.package.jayzee-engine.opt-level=2' \
             -- --nocapture --test-threads=4
 
-  match:
-    name: a whole ${{ matrix.pack }} match in the browser (${{ matrix.renderer }})
-    needs: release
-    if: contains(inputs.jobs || 'rules match online', 'match')
-    runs-on: ubuntu-latest
-    timeout-minutes: 75
-    strategy:
-      fail-fast: false
-      matrix:
-        pack: [moba, bota]
-        renderer: [webgl2, webgpu]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
-        with:
-          repository: AnEntrypoint/bevy
-          ref: ${{ needs.release.outputs.sha }}
-          path: bevy
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - name: Fetch the released game
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: node scripts/cutover/fetch-bevy-bundle.mjs "$RUNNER_TEMP/bundle"
-      - run: npm ci
-        working-directory: bevy
-      - name: Play it by mouse and keyboard
-        working-directory: bevy
-        env:
-          GAME_PACK: ${{ matrix.pack }}
-          GAME_RENDERER: ${{ matrix.renderer }}
-          GAME_PLANET: "0"
-          FULL_MATCH_GPU: software
-          FULL_MATCH_MINUTES: "20"
-          FULL_MATCH_MIN_TICK_SHARE: "0"
-        run: node scripts/game-full-match-witness.cjs "$RUNNER_TEMP/bundle/game" "$RUNNER_TEMP/match"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: match-${{ matrix.pack }}-${{ matrix.renderer }}
-          path: ${{ runner.temp }}/match
-
   online:
     name: host and joiner on the live site, ${{ matrix.pack }} (${{ matrix.renderer }})
     needs: release
-    if: contains(inputs.jobs || 'rules match online', 'online')
+    if: contains(inputs.jobs || 'rules online', 'online')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:

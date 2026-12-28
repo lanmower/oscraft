@@ -4,8 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { isUpright } from "../lib/upright-models.mjs";
-import { writeModelFixtures } from "./model-fixture.mjs";
+import { lyingModel, writeModelFixtures } from "./model-fixture.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const assembler = path.join(here, "assemble-bevy-site.mjs");
@@ -54,7 +53,8 @@ results.push(["a planet file the bundle lacks refused", unlisted.rc === 1 && /pl
 const otherSwitch = run(bundle("other-switch", (m) => { m.planetSwitch.on = "export const site = {};"; }), path.join(tmp, "site-o"));
 results.push(["a switch that differs from its description refused", otherSwitch.rc === 1 && /not the switch/.test(otherSwitch.out)]);
 const stoodModel = "game/assets/rts/models/crypt-lowpoly.glb.zst";
-results.push(["structure models are stood upright", good.rc === 0 && isUpright(execFileSync("zstd", ["-d", "-q", "-c", path.join(planetSite, stoodModel)]))]);
+const lying = run(bundle("lying", (m, d) => { const glb = lyingModel(); fs.writeFileSync(path.join(d, stoodModel), glb); m.files[stoodModel] = sha(glb); }), path.join(tmp, "site-y"));
+results.push(["a bundle with a lying structure model refused", lying.rc === 1 && /crypt-lowpoly.*not standing upright/.test(lying.out)]);
 const noModel = run(bundle("no-model", (m) => { delete m.files[stoodModel]; }), path.join(tmp, "site-s"));
 results.push(["a bundle lacking a structure model refused", noModel.rc === 1 && /crypt-lowpoly/.test(noModel.out)]);
 for (const [name, pass] of results) console.log((pass ? "PASS " : "FAIL ") + name);
