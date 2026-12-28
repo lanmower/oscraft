@@ -57,8 +57,13 @@ jobs:
       - name: System libraries for Bevy
         run: sudo rm -f /etc/apt/sources.list.d/microsoft*.list; sudo apt-get update && sudo apt-get install -y libasound2-dev libudev-dev libx11-dev libxkbcommon-dev libwayland-dev
       - name: Attack and cast clips keep the body on its target
-        working-directory: oscraft
-        run: node scripts/witness/attack-clip.mjs ../bevy/wasm-game/src/models/humanoid_clips.bin
+        working-directory: bevy
+        env:
+          CARGO_INCREMENTAL: "0"
+        run: |
+          cargo test --locked --manifest-path wasm-game/Cargo.toml --target-dir target --lib --no-default-features --features gl \
+            an_attack_and_a_cast_keep_the_hips -- --nocapture 2>&1 | tee hips.log
+          grep -q 'test result: ok. 1 passed' hips.log
       - name: Play oscraft's packs against the old rules
         if: success() || failure()
         working-directory: bevy
