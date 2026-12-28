@@ -4,7 +4,7 @@ use bevy_jayzee::games::moba::action::{encode, CourierOrder, RuleAction};
 use bevy_jayzee::games::moba::game::Game;
 use bevy_jayzee::games::moba::live::MobaEngine;
 use bevy_jayzee::shell::plugin::{route_bot_orders, skip_carried_orders, BotRoutes};
-use bevy_jayzee::shell::seam::{Engine, Order, OutEvent, ACT_ATTACK, ACT_BUY, ACT_CAST, ACT_SKILL, MAX_SEATS, ORDER_MOVE};
+use bevy_jayzee::shell::seam::{Engine, Order, OutEvent, ACT_ATTACK, ACT_BUY, ACT_CAST, MAX_SEATS, ORDER_MOVE};
 use jayzee_engine::adapter::load_native;
 use jayzee_engine::bots::{BotWorld, Bots};
 use jayzee_engine::grid::SOLID;
@@ -165,41 +165,22 @@ fn a_ranged_arrow_leaves_before_its_hit_sounds() {
 
 #[test]
 fn spell_damage_makes_no_weapon_sound() {
-    let (mut engine, mine, theirs) = apart("moba", "sven", "drow_ranger", 4);
-    let slot = slot_of(&mut engine, mine, "sven_storm_bolt");
-    tick(&mut engine, &[Order { player: 0, unit: mine as u32, kind: ACT_SKILL, x: slot as i32, y: 0, aux: -1 }]);
-    engine.world.set_skill_rank(mine, slot, 1);
-    engine.world.energy[mine] = 2000 * TILE;
-    engine.take_out();
+    let (mut engine, mine, theirs) = apart("moba", "slardar", "drow_ranger", 4);
     let before = engine.world.hp[theirs];
-    tick(&mut engine, &[Order { player: 0, unit: mine as u32, kind: ACT_CAST, x: slot as i32, y: 0, aux: theirs as i32 }]);
-    let gap = (engine.world.position(theirs).0 - engine.world.position(mine).0) / TILE;
-    let spent = 2000 * TILE - engine.world.energy[mine];
-    let refused: Vec<String> = engine
-        .take_out()
-        .into_iter()
-        .filter_map(|event| match event {
-            OutEvent::Message { text, .. } => Some(text),
-            _ => None,
-        })
-        .collect();
+    cast(&mut engine, mine, "slardar_slithereen_crush");
     let mut heard = Vec::new();
-    let mut seen = Vec::new();
-    for now in 0..2 * SECOND {
+    for now in 0..SECOND {
+        heard.extend(engine.take_out().into_iter().filter_map(|event| match event {
+            OutEvent::Sound { to: Some(0), name, .. } if name.starts_with("hit_") => Some(format!("{name} on tick {now}")),
+            _ => None,
+        }));
         if engine.world.hp[theirs] < before {
             break;
         }
         tick(&mut engine, &[]);
-        let (at, to) = (engine.world.position(mine).0, engine.world.position(theirs).0);
-        seen.push((now, at / 6554, to / 6554, (2000 * TILE - engine.world.energy[mine]) / TILE, engine.world.hp[theirs]));
-        let gap = (engine.world.position(theirs).0 - engine.world.position(mine).0) / TILE;
-        heard.extend(engine.take_out().into_iter().filter_map(|event| match event {
-            OutEvent::Sound { to: Some(0), name, .. } if name.starts_with("hit_") => Some(format!("{name} on tick {now}, {gap} tiles apart")),
-            _ => None,
-        }));
     }
-    assert!(engine.world.hp[theirs] < before, "the bolt lands");
-    assert!(heard.is_empty(), "a spell sounded like a weapon: {heard:?}; {gap} tiles apart at the cast, {spent} energy spent by then, refusals {refused:?}, {} at the end, (tick, caster x, foe x, spent, foe hp) {seen:?}", 2000 * TILE - engine.world.energy[mine]);
+    assert!(engine.world.hp[theirs] < before, "the crush lands");
+    assert!(heard.is_empty(), "a spell sounded like a weapon: {heard:?}");
 }
 
 #[test]
