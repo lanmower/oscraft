@@ -1,0 +1,1 @@
+prd-my6e2y9w6f87 resolved 751af0fb; upright, non-flat meshes for Ancient of Lore and Spirit Tower, served 14/14 upright on both live sites and seen in browser screenshots on NVIDIA, both teams 2026-12-28T14:09:56.866Z
