@@ -165,7 +165,7 @@ fn a_ranged_arrow_leaves_before_its_hit_sounds() {
 
 #[test]
 fn spell_damage_makes_no_weapon_sound() {
-    let (mut engine, mine, theirs) = apart("moba", "sven", "drow_ranger", 8);
+    let (mut engine, mine, theirs) = apart("moba", "sven", "drow_ranger", 4);
     let slot = slot_of(&mut engine, mine, "sven_storm_bolt");
     engine.world.set_skill_rank(mine, slot, 1);
     engine.world.energy[mine] = 2000 * TILE;
