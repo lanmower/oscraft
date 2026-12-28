@@ -2,8 +2,8 @@
 
 One line per asset: id, role, why, state.
 
-- ancient-of-lore-lowpoly | Sentinel ranged barracks (ancient_of_lore) | flat: the studio low-poly stage crushed one axis (geometry glb 0.84x0.91x0.77, lowpoly glb 1.19x0.06x1.28); simplify and texture from the geometry stage instead | wanted
-- spirit-tower-lowpoly | Scourge tower (spirit_tower) | flat: same stage (geometry 0.62x1.01x0.60, lowpoly 0.93x0.14x1.34) | wanted
+- ancient-of-lore-lowpoly | Sentinel ranged barracks (ancient_of_lore) | flat: the studio low-poly stage crushed one axis (geometry glb 0.84x0.91x0.77, lowpoly glb 1.19x0.06x1.28); simplify and texture from the geometry stage instead | done 2026-12-28: hy3d 472c3437, live in game-preview 4d6ceb84
+- spirit-tower-lowpoly | Scourge tower (spirit_tower) | flat: same stage (geometry 0.62x1.01x0.60, lowpoly 0.93x0.14x1.34) | done 2026-12-28: hy3d 472c3437, live in game-preview 4d6ceb84
 - pugna_nether_ward_1..4 | nether ward (summon) | placeholder pillar-obelisk | wanted
 - rattletrap_power_cog_1..4 | power cog (summon) | placeholder pillar-obelisk | wanted
 - juggernaut_healing_ward | healing ward (summon) | placeholder pillar-obelisk | wanted
