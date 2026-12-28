@@ -1,6 +1,6 @@
 {
  "count": 3153,
- "total_bytes": 83721900,
+ "total_bytes": 83752956,
  "items": [
   {
    "id": "menu-backdrop",
@@ -32067,7 +32067,7 @@
    "kind": "model",
    "path": "models/ancient-of-lore-lowpoly.glb",
    "placed_by": "props.json",
-   "bytes": 118476,
+   "bytes": 110348,
    "role": "prop"
   },
   {
@@ -32147,7 +32147,7 @@
    "kind": "model",
    "path": "models/spirit-tower-lowpoly.glb",
    "placed_by": "props.json",
-   "bytes": 72632,
+   "bytes": 111816,
    "role": "prop"
   },
   {
