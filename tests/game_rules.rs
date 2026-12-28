@@ -4,7 +4,7 @@ use bevy_jayzee::games::moba::action::{encode, CourierOrder, RuleAction};
 use bevy_jayzee::games::moba::game::Game;
 use bevy_jayzee::games::moba::live::MobaEngine;
 use bevy_jayzee::shell::plugin::{route_bot_orders, skip_carried_orders, BotRoutes};
-use bevy_jayzee::shell::seam::{Engine, Order, OutEvent, ACT_ATTACK, ACT_BUY, ACT_CAST, MAX_SEATS, ORDER_MOVE};
+use bevy_jayzee::shell::seam::{Engine, Order, OutEvent, ACT_ATTACK, ACT_BUY, ACT_CAST, ACT_SKILL, MAX_SEATS, ORDER_MOVE};
 use jayzee_engine::adapter::load_native;
 use jayzee_engine::bots::{BotWorld, Bots};
 use jayzee_engine::grid::SOLID;
@@ -167,8 +167,10 @@ fn a_ranged_arrow_leaves_before_its_hit_sounds() {
 fn spell_damage_makes_no_weapon_sound() {
     let (mut engine, mine, theirs) = apart("moba", "sven", "drow_ranger", 4);
     let slot = slot_of(&mut engine, mine, "sven_storm_bolt");
+    tick(&mut engine, &[Order { player: 0, unit: mine as u32, kind: ACT_SKILL, x: slot as i32, y: 0, aux: -1 }]);
     engine.world.set_skill_rank(mine, slot, 1);
     engine.world.energy[mine] = 2000 * TILE;
+    engine.take_out();
     let before = engine.world.hp[theirs];
     tick(&mut engine, &[Order { player: 0, unit: mine as u32, kind: ACT_CAST, x: slot as i32, y: 0, aux: theirs as i32 }]);
     let gap = (engine.world.position(theirs).0 - engine.world.position(mine).0) / TILE;
