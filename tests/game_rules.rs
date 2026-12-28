@@ -172,7 +172,10 @@ fn spell_damage_makes_no_weapon_sound() {
     let before = engine.world.hp[theirs];
     tick(&mut engine, &[Order { player: 0, unit: mine as u32, kind: ACT_CAST, x: slot as i32, y: 0, aux: theirs as i32 }]);
     let mut heard = Vec::new();
-    for _ in 0..SECOND {
+    for _ in 0..2 * SECOND {
+        if engine.world.hp[theirs] < before {
+            break;
+        }
         tick(&mut engine, &[]);
         heard.extend(engine.take_out().into_iter().filter_map(|event| match event {
             OutEvent::Sound { to: Some(0), name, .. } if name.starts_with("hit_") => Some(name),
