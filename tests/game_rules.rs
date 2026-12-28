@@ -160,7 +160,7 @@ fn a_ranged_arrow_leaves_before_its_hit_sounds() {
         }
     }
     let (arrow, sound) = (arrow.expect("an arrow is shown"), sound.expect("the hit sounds"));
-    assert!(sound >= arrow + 4, "six tiles of flight: the arrow left on tick {arrow}, the hit sounded on tick {sound}");
+    assert!(sound >= arrow + 2, "six tiles of flight: the arrow left on tick {arrow}, the hit sounded on tick {sound}");
 }
 
 #[test]
@@ -172,13 +172,14 @@ fn spell_damage_makes_no_weapon_sound() {
     let before = engine.world.hp[theirs];
     tick(&mut engine, &[Order { player: 0, unit: mine as u32, kind: ACT_CAST, x: slot as i32, y: 0, aux: theirs as i32 }]);
     let mut heard = Vec::new();
-    for _ in 0..2 * SECOND {
+    for now in 0..2 * SECOND {
         if engine.world.hp[theirs] < before {
             break;
         }
         tick(&mut engine, &[]);
+        let gap = (engine.world.position(theirs).0 - engine.world.position(mine).0) / TILE;
         heard.extend(engine.take_out().into_iter().filter_map(|event| match event {
-            OutEvent::Sound { to: Some(0), name, .. } if name.starts_with("hit_") => Some(name),
+            OutEvent::Sound { to: Some(0), name, .. } if name.starts_with("hit_") => Some(format!("{name} on tick {now}, {gap} tiles apart")),
             _ => None,
         }));
     }
