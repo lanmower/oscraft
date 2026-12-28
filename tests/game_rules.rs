@@ -182,11 +182,14 @@ fn spell_damage_makes_no_weapon_sound() {
         })
         .collect();
     let mut heard = Vec::new();
+    let mut seen = Vec::new();
     for now in 0..2 * SECOND {
         if engine.world.hp[theirs] < before {
             break;
         }
         tick(&mut engine, &[]);
+        let (at, to) = (engine.world.position(mine).0, engine.world.position(theirs).0);
+        seen.push((now, at / 6554, to / 6554, (2000 * TILE - engine.world.energy[mine]) / TILE, engine.world.hp[theirs]));
         let gap = (engine.world.position(theirs).0 - engine.world.position(mine).0) / TILE;
         heard.extend(engine.take_out().into_iter().filter_map(|event| match event {
             OutEvent::Sound { to: Some(0), name, .. } if name.starts_with("hit_") => Some(format!("{name} on tick {now}, {gap} tiles apart")),
@@ -194,7 +197,7 @@ fn spell_damage_makes_no_weapon_sound() {
         }));
     }
     assert!(engine.world.hp[theirs] < before, "the bolt lands");
-    assert!(heard.is_empty(), "a spell sounded like a weapon: {heard:?}; {gap} tiles apart at the cast, {spent} energy spent by then, refusals {refused:?}, {} at the end", 2000 * TILE - engine.world.energy[mine]);
+    assert!(heard.is_empty(), "a spell sounded like a weapon: {heard:?}; {gap} tiles apart at the cast, {spent} energy spent by then, refusals {refused:?}, {} at the end, (tick, caster x, foe x, spent, foe hp) {seen:?}", 2000 * TILE - engine.world.energy[mine]);
 }
 
 #[test]
