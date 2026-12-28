@@ -173,6 +173,14 @@ fn spell_damage_makes_no_weapon_sound() {
     tick(&mut engine, &[Order { player: 0, unit: mine as u32, kind: ACT_CAST, x: slot as i32, y: 0, aux: theirs as i32 }]);
     let gap = (engine.world.position(theirs).0 - engine.world.position(mine).0) / TILE;
     let spent = 2000 * TILE - engine.world.energy[mine];
+    let refused: Vec<String> = engine
+        .take_out()
+        .into_iter()
+        .filter_map(|event| match event {
+            OutEvent::Message { text, .. } => Some(text),
+            _ => None,
+        })
+        .collect();
     let mut heard = Vec::new();
     for now in 0..2 * SECOND {
         if engine.world.hp[theirs] < before {
@@ -186,7 +194,7 @@ fn spell_damage_makes_no_weapon_sound() {
         }));
     }
     assert!(engine.world.hp[theirs] < before, "the bolt lands");
-    assert!(heard.is_empty(), "a spell sounded like a weapon: {heard:?}; {gap} tiles apart at the cast, {spent} energy spent by then, {} at the end", 2000 * TILE - engine.world.energy[mine]);
+    assert!(heard.is_empty(), "a spell sounded like a weapon: {heard:?}; {gap} tiles apart at the cast, {spent} energy spent by then, refusals {refused:?}, {} at the end", 2000 * TILE - engine.world.energy[mine]);
 }
 
 #[test]
