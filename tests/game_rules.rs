@@ -134,6 +134,53 @@ fn bota_is_won_when_an_ancient_falls() {
     the_fall_of_an_ancient_wins("bota");
 }
 
+fn apart(pack: &str, hero: &str, foe: &str, tiles: i32) -> (MobaEngine, usize, usize) {
+    let (mut engine, mine, theirs) = duel(pack, hero, foe);
+    let (x, y) = open_ground(&engine);
+    engine.world.set_position(theirs, x + tiles * TILE, y);
+    engine.take_out();
+    (engine, mine, theirs)
+}
+
+#[test]
+fn a_ranged_arrow_leaves_before_its_hit_sounds() {
+    let (mut engine, mine, theirs) = apart("moba", "drow_ranger", "sven", 6);
+    let (mut arrow, mut sound) = (None, None);
+    for now in 0..4 * SECOND {
+        let orders = if now == 0 { vec![attack(mine, theirs)] } else { Vec::new() };
+        tick(&mut engine, &orders);
+        for event in engine.take_out() {
+            match event {
+                OutEvent::Effect(fx) if fx.kind == "attack_arrow" => arrow = arrow.or(Some(now)),
+                OutEvent::Sound { to: Some(0), name, .. } if name.starts_with("hit_") => sound = sound.or(Some(now)),
+                _ => {}
+            }
+        }
+    }
+    let (arrow, sound) = (arrow.expect("an arrow is shown"), sound.expect("the hit sounds"));
+    assert!(sound >= arrow + 4, "six tiles of flight: the arrow left on tick {arrow}, the hit sounded on tick {sound}");
+}
+
+#[test]
+fn spell_damage_makes_no_weapon_sound() {
+    let (mut engine, mine, theirs) = apart("moba", "sven", "drow_ranger", 6);
+    let slot = slot_of(&mut engine, mine, "sven_storm_hammer");
+    engine.world.set_skill_rank(mine, slot, 1);
+    engine.world.energy[mine] = 2000 * TILE;
+    let before = engine.world.hp[theirs];
+    tick(&mut engine, &[Order { player: 0, unit: mine as u32, kind: ACT_CAST, x: slot as i32, y: 0, aux: theirs as i32 }]);
+    let mut heard = Vec::new();
+    for _ in 0..SECOND + SECOND / 4 {
+        tick(&mut engine, &[]);
+        heard.extend(engine.take_out().into_iter().filter_map(|event| match event {
+            OutEvent::Sound { to: Some(0), name, .. } if name.starts_with("hit_") => Some(name),
+            _ => None,
+        }));
+    }
+    assert!(engine.world.hp[theirs] < before, "the hammer lands");
+    assert!(heard.is_empty(), "a spell sounded like a weapon: {heard:?}");
+}
+
 #[test]
 fn darkness_makes_it_night() {
     let (mut engine, stalker, _) = duel("moba", "night_stalker", "axe");
