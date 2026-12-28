@@ -57,7 +57,8 @@ jobs:
       - name: System libraries for Bevy
         run: sudo rm -f /etc/apt/sources.list.d/microsoft*.list; sudo apt-get update && sudo apt-get install -y libasound2-dev libudev-dev libx11-dev libxkbcommon-dev libwayland-dev
       - name: Attack and cast clips keep the body on its target
-        run: node oscraft/scripts/witness/attack-clip.mjs bevy/wasm-game/src/models/humanoid_clips.bin
+        working-directory: oscraft
+        run: node scripts/witness/attack-clip.mjs ../bevy/wasm-game/src/models/humanoid_clips.bin
       - name: Play oscraft's packs against the old rules
         if: success() || failure()
         working-directory: bevy
