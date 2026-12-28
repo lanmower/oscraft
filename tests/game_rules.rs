@@ -137,7 +137,7 @@ fn bota_is_won_when_an_ancient_falls() {
 fn apart(pack: &str, hero: &str, foe: &str, tiles: i32) -> (MobaEngine, usize, usize) {
     let (mut engine, mine, theirs) = duel(pack, hero, foe);
     let (x, y) = open_ground(&engine);
-    engine.world.set_position(theirs, x + tiles * TILE, y);
+    assert!(engine.world.set_position(theirs, x + tiles * TILE, y), "the foe stands {tiles} tiles off");
     let rival = rival_seat(&engine);
     tick(&mut engine, &[Order::new(rival, theirs as u32, ORDER_MOVE, x + tiles * TILE, y)]);
     engine.take_out();
@@ -171,6 +171,8 @@ fn spell_damage_makes_no_weapon_sound() {
     engine.world.energy[mine] = 2000 * TILE;
     let before = engine.world.hp[theirs];
     tick(&mut engine, &[Order { player: 0, unit: mine as u32, kind: ACT_CAST, x: slot as i32, y: 0, aux: theirs as i32 }]);
+    let gap = (engine.world.position(theirs).0 - engine.world.position(mine).0) / TILE;
+    let spent = 2000 * TILE - engine.world.energy[mine];
     let mut heard = Vec::new();
     for now in 0..2 * SECOND {
         if engine.world.hp[theirs] < before {
@@ -184,7 +186,7 @@ fn spell_damage_makes_no_weapon_sound() {
         }));
     }
     assert!(engine.world.hp[theirs] < before, "the bolt lands");
-    assert!(heard.is_empty(), "a spell sounded like a weapon: {heard:?}");
+    assert!(heard.is_empty(), "a spell sounded like a weapon: {heard:?}; {gap} tiles apart at the cast, {spent} energy spent by then, {} at the end", 2000 * TILE - engine.world.energy[mine]);
 }
 
 #[test]
