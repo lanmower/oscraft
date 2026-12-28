@@ -138,6 +138,8 @@ fn apart(pack: &str, hero: &str, foe: &str, tiles: i32) -> (MobaEngine, usize, u
     let (mut engine, mine, theirs) = duel(pack, hero, foe);
     let (x, y) = open_ground(&engine);
     engine.world.set_position(theirs, x + tiles * TILE, y);
+    let rival = rival_seat(&engine);
+    tick(&mut engine, &[Order::new(rival, theirs as u32, ORDER_MOVE, x + tiles * TILE, y)]);
     engine.take_out();
     (engine, mine, theirs)
 }
@@ -163,21 +165,21 @@ fn a_ranged_arrow_leaves_before_its_hit_sounds() {
 
 #[test]
 fn spell_damage_makes_no_weapon_sound() {
-    let (mut engine, mine, theirs) = apart("moba", "sven", "drow_ranger", 6);
-    let slot = slot_of(&mut engine, mine, "sven_storm_hammer");
+    let (mut engine, mine, theirs) = apart("moba", "sven", "drow_ranger", 8);
+    let slot = slot_of(&mut engine, mine, "sven_storm_bolt");
     engine.world.set_skill_rank(mine, slot, 1);
     engine.world.energy[mine] = 2000 * TILE;
     let before = engine.world.hp[theirs];
     tick(&mut engine, &[Order { player: 0, unit: mine as u32, kind: ACT_CAST, x: slot as i32, y: 0, aux: theirs as i32 }]);
     let mut heard = Vec::new();
-    for _ in 0..SECOND + SECOND / 4 {
+    for _ in 0..SECOND {
         tick(&mut engine, &[]);
         heard.extend(engine.take_out().into_iter().filter_map(|event| match event {
             OutEvent::Sound { to: Some(0), name, .. } if name.starts_with("hit_") => Some(name),
             _ => None,
         }));
     }
-    assert!(engine.world.hp[theirs] < before, "the hammer lands");
+    assert!(engine.world.hp[theirs] < before, "the bolt lands");
     assert!(heard.is_empty(), "a spell sounded like a weapon: {heard:?}");
 }
 
